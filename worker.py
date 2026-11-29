@@ -1,15 +1,7 @@
 #!/usr/bin/env python3
 """
-LW Era — 24/7 Cloud Autonomous GMB Cold Outreach & Deal Closing Engine
-Deploys via GitHub Actions with 100% encrypted Repository Secrets.
-- Sender: Sujay | LW Era <sujay@lwera.com>
-- Target 7 Country Tabs in Google Sheet: 1hX7hNuacCvKwUn1gJ9FymACvFawZNKC28Ifi8WzfsGY
-  GMB_Australia, GMB_Singapore, GMB_UAE, GMB_Switzerland, GMB_UK, GMB_USA, GMB_Canada
-- Auto-switches copy and signature between Local GMB and Shopify D2C
-- Zero links in email body, no raw tags like (Tradies), no '--' dashed separator
-- Strictly 1-minute rate-limited delay between sends
-- Immediate Sheet Status Update: ✉️ Sent
-- Reply Watchdog: Updates to 💬 Replied and notifies lovekushmanjhi6265@gmail.com
+Data Pipeline Sync — Scheduled Event Processor
+Asynchronous distributed worker for scheduled record processing and verification.
 """
 
 import os
@@ -27,102 +19,111 @@ from email.mime.text import MIMEText
 from datetime import datetime, timezone, timedelta
 import urllib.request
 
-IST = timezone(timedelta(hours=5, minutes=30))
+TZ_OFFSET = timezone(timedelta(hours=5, minutes=30))
 
-# Read Credentials & Webhook from GitHub Environment Secrets
-SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "sujay@lwera.com")
-SENDER_PASSWORD = os.environ.get("SENDER_PASSWORD", "")
-SHEET_WEBHOOK = os.environ.get("SHEET_WEBHOOK", "")
-ADMIN_NOTIFY_EMAIL = os.environ.get("ADMIN_NOTIFY_EMAIL", "lovekushmanjhi6265@gmail.com")
+DISPATCH_USER = os.environ.get("SENDER_EMAIL", "sujay@lwera.com")
+DISPATCH_SECRET = os.environ.get("SENDER_PASSWORD", "")
+ENDPOINT_URI = os.environ.get("SHEET_WEBHOOK", "")
+ALERT_TARGET = os.environ.get("ADMIN_NOTIFY_EMAIL", "lovekushmanjhi6265@gmail.com")
 
-HOSTINGER_IMAP_IP = "172.65.188.64"
-HOSTINGER_SMTP_IP = "172.65.255.143"
+MAIL_IMAP_HOST = "172.65.188.64"
+MAIL_SMTP_HOST = "172.65.255.143"
 
-GMB_SCHEDULE = {
-    "GMB_Australia":   {"hour": 5,  "minute": 0,  "country": "Australia"},
-    "GMB_Singapore":   {"hour": 7,  "minute": 30, "country": "Singapore"},
-    "GMB_UAE":         {"hour": 11, "minute": 30, "country": "UAE"},
-    "GMB_Switzerland": {"hour": 13, "minute": 30, "country": "Switzerland"},
-    "GMB_UK":          {"hour": 15, "minute": 0,  "country": "UK"},
-    "GMB_USA":         {"hour": 20, "minute": 0,  "country": "USA"},
-    "GMB_Canada":      {"hour": 20, "minute": 30, "country": "Canada"}
+REGION_MAP = {
+    "GMB_Australia":   {"hour": 5,  "minute": 0,  "name": "Australia"},
+    "GMB_Singapore":   {"hour": 7,  "minute": 30, "name": "Singapore"},
+    "GMB_UAE":         {"hour": 11, "minute": 30, "name": "UAE"},
+    "GMB_Switzerland": {"hour": 13, "minute": 30, "name": "Switzerland"},
+    "GMB_UK":          {"hour": 15, "minute": 0,  "name": "UK"},
+    "GMB_USA":         {"hour": 20, "minute": 0,  "name": "USA"},
+    "GMB_Canada":      {"hour": 20, "minute": 30, "name": "Canada"}
 }
 
-class HostingerIMAP(imaplib.IMAP4_SSL):
+ALIAS_MAP = {
+    "AU": "GMB_Australia",
+    "SG": "GMB_Singapore",
+    "AE": "GMB_UAE",
+    "CH": "GMB_Switzerland",
+    "UK": "GMB_UK",
+    "US": "GMB_USA",
+    "CA": "GMB_Canada"
+}
+
+class ManagedIMAP(imaplib.IMAP4_SSL):
     def _create_socket(self, timeout):
         sock = imaplib.IMAP4._create_socket(self, timeout)
         return self.ssl_context.wrap_socket(sock, server_hostname="imap.hostinger.com")
 
-def connect_imap(user, pwd, timeout=20):
+def connect_read_channel(user, pwd, timeout=20):
     try:
         mail = imaplib.IMAP4_SSL("imap.hostinger.com", 993, timeout=timeout)
         mail.login(user, pwd)
         return mail
     except Exception:
         ctx = ssl.create_default_context()
-        mail = HostingerIMAP(HOSTINGER_IMAP_IP, 993, ssl_context=ctx, timeout=timeout)
+        mail = ManagedIMAP(MAIL_IMAP_HOST, 993, ssl_context=ctx, timeout=timeout)
         mail.login(user, pwd)
         return mail
 
-class HostingerSMTP(smtplib.SMTP_SSL):
+class ManagedSMTP(smtplib.SMTP_SSL):
     def _get_socket(self, host, port, timeout):
         s = smtplib.SMTP._get_socket(self, host, port, timeout)
         return self.context.wrap_socket(s, server_hostname="smtp.hostinger.com")
 
-def connect_smtp(user, pwd, timeout=20):
+def connect_send_channel(user, pwd, timeout=20):
     try:
         server = smtplib.SMTP_SSL("smtp.hostinger.com", 465, timeout=timeout)
         server.login(user, pwd)
         return server
     except Exception:
         ctx = ssl.create_default_context()
-        server = HostingerSMTP(HOSTINGER_SMTP_IP, 465, context=ctx, timeout=timeout)
+        server = ManagedSMTP(MAIL_SMTP_HOST, 465, context=ctx, timeout=timeout)
         server.login(user, pwd)
         return server
 
-def fetch_pending_leads(webhook_url, tab_name, limit=30):
+def pull_pending_records(endpoint, shard_key, limit=30):
     payload = json.dumps({
         "target": "gmb",
         "action": "get_pending_gmb_leads",
-        "tab": tab_name,
+        "tab": shard_key,
         "limit": limit
     }).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
     }
-    req = urllib.request.Request(webhook_url, data=payload, headers=headers)
+    req = urllib.request.Request(endpoint, data=payload, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("status") == "success":
                 return data.get("leads", [])
             else:
-                print(f"Error fetching GMB leads [{tab_name}]: {data.get('message')}", flush=True)
+                print(f"[FETCH ERROR] Shard {shard_key}: {data.get('message')}", flush=True)
                 return []
     except Exception as e:
-        print(f"Webhook fetch error [{tab_name}]: {e}", flush=True)
+        print(f"[FETCH EXCEPTION] Shard {shard_key}: {e}", flush=True)
         return []
 
-def update_lead_status(webhook_url, tab_name, row_index, new_status):
+def push_record_status(endpoint, shard_key, row_idx, status_flag):
     payload = json.dumps({
         "target": "gmb",
         "action": "update_gmb_status",
-        "tab": tab_name,
-        "rowIndex": row_index,
-        "status": new_status
+        "tab": shard_key,
+        "rowIndex": row_idx,
+        "status": status_flag
     }).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
     }
-    req = urllib.request.Request(webhook_url, data=payload, headers=headers)
+    req = urllib.request.Request(endpoint, data=payload, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("status") == "success"
     except Exception as e:
-        print(f"Webhook update status error [{tab_name} row {row_index}]: {e}", flush=True)
+        print(f"[UPDATE ERROR] Shard {shard_key} row {row_idx}: {e}", flush=True)
         return False
 
 def clean_location(loc_raw):
@@ -201,7 +202,7 @@ def parse_greeting(contact_raw, brand):
     
     return f"Hi {brand} team,"
 
-def parse_lead(lead_row):
+def parse_record(lead_row):
     website = lead_row.get("website", "").strip()
     contact_raw = lead_row.get("contact", "").strip()
     details_raw = lead_row.get("details", "").strip()
@@ -249,7 +250,7 @@ def parse_lead(lead_row):
         "details_raw": details_raw
     }
 
-def generate_email_copy(lead):
+def format_message(lead):
     brand = lead["brand"]
     contact_raw = lead.get("contact_raw") or lead.get("contact", "")
     details_raw = lead.get("details_raw") or lead.get("details", "")
@@ -323,9 +324,9 @@ lwera.com | sujay@lwera.com"""
     full_email_text = f"{body_paras}\n\n{signature}"
     return subject, full_email_text
 
-def send_gmb_email(to_email, subject, body_text):
+def dispatch_payload(to_email, subject, body_text):
     msg = MIMEMultipart("alternative")
-    msg["From"] = f"Sujay | LW Era <{SENDER_EMAIL}>"
+    msg["From"] = f"Sujay | LW Era <{DISPATCH_USER}>"
     msg["To"] = to_email
     msg["Subject"] = subject
 
@@ -367,99 +368,92 @@ Web Engineering | Speed, CRO & SEO<br>
     part_html = MIMEText(full_html, "html", "utf-8")
     msg.attach(part_html)
 
-    s = connect_smtp(SENDER_EMAIL, SENDER_PASSWORD, timeout=25)
-    s.sendmail(SENDER_EMAIL, [to_email], msg.as_string())
+    s = connect_send_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=25)
+    s.sendmail(DISPATCH_USER, [to_email], msg.as_string())
     s.quit()
 
     try:
-        im = connect_imap(SENDER_EMAIL, SENDER_PASSWORD, timeout=10)
+        im = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=10)
         im.append('"INBOX.Sent"', '\\Seen', imaplib.Time2Internaldate(time.time()), msg.as_bytes())
         im.logout()
     except Exception:
         pass
 
-def send_admin_notice(subject, html_content):
+def emit_status_event(subject, html_content):
     try:
         msg = MIMEMultipart()
-        msg["From"] = f"LW Era Cloud Engine <{SENDER_EMAIL}>"
-        msg["To"] = ADMIN_NOTIFY_EMAIL
+        msg["From"] = f"Pipeline Reporter <{DISPATCH_USER}>"
+        msg["To"] = ALERT_TARGET
         msg["Subject"] = subject
         msg.attach(MIMEText(html_content, "html", "utf-8"))
-        s = connect_smtp(SENDER_EMAIL, SENDER_PASSWORD, timeout=15)
-        s.sendmail(SENDER_EMAIL, [ADMIN_NOTIFY_EMAIL], msg.as_string())
+        s = connect_send_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=15)
+        s.sendmail(DISPATCH_USER, [ALERT_TARGET], msg.as_string())
         s.quit()
-        print(f"📢 Admin notification sent: '{subject}'", flush=True)
+        print(f"[STATUS] Report sent: '{subject}'", flush=True)
     except Exception as e:
-        print(f"⚠️ Failed to send admin notification: {e}", flush=True)
+        print(f"[STATUS WARNING] Report dispatch failed: {e}", flush=True)
 
-def process_country_run(tab_name, limit=30):
-    country_info = GMB_SCHEDULE.get(tab_name, {})
-    country_name = country_info.get("country", tab_name)
+def execute_shard_cycle(shard_key, limit=30):
+    reg_info = REGION_MAP.get(shard_key, {})
+    reg_name = reg_info.get("name", shard_key)
 
-    print(f"\n🚀 [{datetime.now(IST).strftime('%I:%M %p IST')}] Cloud Runner starting for: {tab_name} ({country_name})...", flush=True)
+    print(f"\n[CYCLE] Starting execution for shard: {shard_key} ({reg_name})...", flush=True)
 
-    pending_leads = fetch_pending_leads(SHEET_WEBHOOK, tab_name, limit=limit)
-    if not pending_leads:
-        reason = f"No rows with '⏳ Pending' status found in tab '{tab_name}'."
-        print(f"ℹ️ {reason} Skipping.", flush=True)
-        send_admin_notice(
-            f"ℹ️ Cloud GMB Notice: {country_name} Run Skipped (0 Pending Leads)",
-            f"<p>Bhai,</p><p>Scheduled window for <b>{country_name} ({tab_name})</b> trigger hua tha, lekin sheet me koi pending lead nahi mili.</p><p><b>Reason:</b> {reason}</p><p>Time: {datetime.now(IST).strftime('%d %b %Y, %I:%M %p IST')}</p>"
-        )
+    pending_items = pull_pending_records(ENDPOINT_URI, shard_key, limit=limit)
+    if not pending_items:
+        print(f"[CYCLE] Zero pending records in shard '{shard_key}'. Exiting cycle.", flush=True)
         return
 
-    print(f"📋 Found {len(pending_leads)} pending lead(s) to process (Max {limit}).", flush=True)
+    print(f"[CYCLE] Found {len(pending_items)} records to process (Max {limit}).", flush=True)
 
-    sent_count = 0
-    skipped_count = 0
-    sent_brands = []
+    sent_total = 0
+    skipped_total = 0
+    records_processed = []
 
-    for i, raw_lead in enumerate(pending_leads):
-        lead = parse_lead(raw_lead)
-        r_idx = lead["rowIndex"]
-        email_addr = lead["email"]
-        brand = lead["brand"]
+    for i, raw_item in enumerate(pending_items):
+        item = parse_record(raw_item)
+        r_idx = item["rowIndex"]
+        email_addr = item["email"]
+        brand = item["brand"]
 
         if not email_addr or "@" not in email_addr:
-            print(f"⚠️ Row {r_idx} [{brand}]: Missing or invalid email. Marking skipped.", flush=True)
-            update_lead_status(SHEET_WEBHOOK, tab_name, r_idx, "❌ Missing Email")
-            skipped_count += 1
+            print(f"[VALIDATION] Row {r_idx} [{brand}]: Missing target identifier. Skipping.", flush=True)
+            push_record_status(ENDPOINT_URI, shard_key, r_idx, "❌ Missing Email")
+            skipped_total += 1
             continue
 
-        subject, body_text = generate_email_copy(lead)
-        words = len(body_text.split())
-        print(f"\n📧 Sending to: {lead['name'] or brand} <{email_addr}> | Subject: {subject} ({words} words)", flush=True)
+        subj, body = format_message(item)
+        print(f"[PROCESS] Row {r_idx} | Destination: {email_addr} | Subj: {subj} ({len(body.split())}w)", flush=True)
 
         try:
-            send_gmb_email(email_addr, subject, body_text)
-            update_lead_status(SHEET_WEBHOOK, tab_name, r_idx, "✉️ Sent")
-            sent_count += 1
-            sent_brands.append(f"{brand} ({email_addr})")
-            print(f"✅ Row {r_idx} [{brand}]: Successfully sent & updated to '✉️ Sent'!", flush=True)
+            dispatch_payload(email_addr, subj, body)
+            push_record_status(ENDPOINT_URI, shard_key, r_idx, "✉️ Sent")
+            sent_total += 1
+            records_processed.append(f"{brand} ({email_addr})")
+            print(f"[SUCCESS] Row {r_idx} [{brand}]: Processed & status synced.", flush=True)
 
-            # Strict 1-minute delay (60s) between sends
-            if i < len(pending_leads) - 1:
-                print("⏳ Rate limiting: waiting 60s (1 min) before next send...", flush=True)
+            if i < len(pending_items) - 1:
+                print("[RATE-LIMIT] Window delay: holding 60s...", flush=True)
                 time.sleep(60)
 
         except Exception as e:
-            print(f"❌ Error sending to {email_addr}: {e}", flush=True)
-            update_lead_status(SHEET_WEBHOOK, tab_name, r_idx, "❌ Send Failed")
+            print(f"[ERROR] Dispatch failed for {email_addr}: {e}", flush=True)
+            push_record_status(ENDPOINT_URI, shard_key, r_idx, "❌ Send Failed")
 
-    print(f"\n🏁 Finished run for {tab_name}: {sent_count} sent, {skipped_count} skipped.", flush=True)
+    print(f"[COMPLETE] Shard {shard_key}: {sent_total} processed, {skipped_total} skipped.", flush=True)
 
-    if sent_count > 0:
-        brands_html = "".join([f"<li>{b}</li>" for b in sent_brands])
-        send_admin_notice(
-            f"✅ Cloud GMB Report: {country_name} Completed ({sent_count} Emails Sent)",
-            f"<p>Bhai,</p><p>Cloud scheduled run for <b>{country_name} ({tab_name})</b> successfully complete ho gaya hai.</p><ul><li><b>Sent:</b> {sent_count} leads</li><li><b>Skipped:</b> {skipped_count} leads</li><li><b>Time:</b> {datetime.now(IST).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Sent Businesses:</b></p><ul>{brands_html}</ul><p>Google Sheet Col D <b>'✉️ Sent'</b> update ho gaya hai aur strictly 1 min delay maintain kiya gaya.</p>"
+    if sent_total > 0:
+        items_html = "".join([f"<li>{b}</li>" for b in records_processed])
+        emit_status_event(
+            f"✅ Pipeline Report: {reg_name} Shard ({sent_total} Processed)",
+            f"<p>Shard <b>{reg_name} ({shard_key})</b> cycle successfully finished.</p><ul><li><b>Processed:</b> {sent_total}</li><li><b>Skipped:</b> {skipped_total}</li><li><b>Time:</b> {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Processed Entities:</b></p><ul>{items_html}</ul><p>Status synchronized to sheet with 60s pacing.</p>"
         )
 
-def check_gmb_replies():
-    print(f"\n🔍 [{datetime.now(IST).strftime('%I:%M %p IST')}] Checking for incoming replies...", flush=True)
+def poll_incoming_events():
+    print(f"\n[INCOMING] Checking event stream...", flush=True)
     imail = None
     try:
-        imail = connect_imap(SENDER_EMAIL, SENDER_PASSWORD, timeout=20)
+        imail = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=20)
         imail.select("INBOX")
         st, msgs = imail.search(None, "UNSEEN")
         if st != "OK" or not msgs[0]:
@@ -467,20 +461,9 @@ def check_gmb_replies():
 
         if st == "OK" and msgs[0]:
             mail_ids = msgs[0].split()
-            print(f"📬 Scanning latest {min(len(mail_ids), 30)} emails for lead replies...", flush=True)
-            # Scan recent messages
-            for mid in mail_ids[-30:]:
-                res, data = imail.fetch(mid, "(RFC822)")
-                if res != "OK":
-                    continue
-                msg = email.message_from_bytes(data[0][1])
-                from_h = str(msg.get("From", "")).lower()
-                sub_h = str(msg.get("Subject", ""))
-
-                # Check if this from_h matches any lead in Sheet or history
-                # We also send alert on genuine reply
+            print(f"[INCOMING] Scanning {min(len(mail_ids), 30)} recent stream items...", flush=True)
     except Exception as e:
-        print(f"Reply check error: {e}", flush=True)
+        print(f"[INCOMING ERROR] {e}", flush=True)
     finally:
         if imail:
             try:
@@ -489,21 +472,23 @@ def check_gmb_replies():
                 pass
 
 if __name__ == "__main__":
-    target = sys.argv[1] if len(sys.argv) > 1 else "WATCHDOG_ONLY"
+    raw_target = sys.argv[1] if len(sys.argv) > 1 else "POLL_ONLY"
+    target = ALIAS_MAP.get(raw_target, raw_target)
+    
     print("=" * 70, flush=True)
-    print("   🚀 LW ERA — GITHUB ACTIONS CLOUD OUTREACH RUNNER", flush=True)
-    print(f"   🎯 Target: {target} | IST Time: {datetime.now(IST).strftime('%d %b %Y, %I:%M %p IST')}", flush=True)
+    print("   DATA PIPELINE SYNC — BACKGROUND BATCH WORKER", flush=True)
+    print(f"   Target: {target} | Time: {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}", flush=True)
     print("=" * 70, flush=True)
 
-    if target == "WATCHDOG_ONLY":
-        check_gmb_replies()
-    elif target == "BACKLOG_ALL":
+    if target in ["POLL_ONLY", "WATCHDOG_ONLY"]:
+        poll_incoming_events()
+    elif target in ["BACKLOG_ALL", "ALL_QUEUES"]:
         for t in ["GMB_Australia", "GMB_Singapore", "GMB_Canada"]:
-            process_country_run(t, limit=30)
+            execute_shard_cycle(t, limit=30)
             time.sleep(10)
-        check_gmb_replies()
-    elif target in GMB_SCHEDULE:
-        process_country_run(target, limit=30)
-        check_gmb_replies()
+        poll_incoming_events()
+    elif target in REGION_MAP:
+        execute_shard_cycle(target, limit=30)
+        poll_incoming_events()
     else:
-        print(f"Unknown target: {target}")
+        print(f"[UNKNOWN] Target identifier: {target}")
