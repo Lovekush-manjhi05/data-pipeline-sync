@@ -1,0 +1,95 @@
+name: Data Pipeline Sync
+
+on:
+  schedule:
+    # 05:00 AM IST Mon-Fri (23:30 UTC Sun-Thu) -> AU
+    - cron: '30 23 * * 0-4'
+    # 07:30 AM IST Mon-Fri (02:00 UTC Mon-Fri) -> SG
+    - cron: '0 2 * * 1-5'
+    # 11:30 AM IST Mon-Fri (06:00 UTC Mon-Fri) -> AE
+    - cron: '0 6 * * 1-5'
+    # 01:30 PM IST Mon-Fri (08:00 UTC Mon-Fri) -> CH
+    - cron: '0 8 * * 1-5'
+    # 03:00 PM IST Mon-Fri (09:30 UTC Mon-Fri) -> UK
+    - cron: '30 9 * * 1-5'
+    # 08:00 PM IST Mon-Fri (14:30 UTC Mon-Fri) -> US
+    - cron: '30 14 * * 1-5'
+    # 08:30 PM IST Mon-Fri (15:00 UTC Mon-Fri) -> CA
+    - cron: '0 15 * * 1-5'
+    # Event Watchdog (Runs daytime)
+    - cron: '0 4,7,10,13,16,19 * * *'
+
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target Pipeline Shard'
+        required: true
+        default: 'AUTO_DETECT'
+        type: choice
+        options:
+          - AUTO_DETECT
+          - AU
+          - SG
+          - AE
+          - CH
+          - UK
+          - US
+          - CA
+          - ALL_QUEUES
+          - POLL_ONLY
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python Environment
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Resolve Pipeline Target
+        id: resolve
+        shell: bash
+        run: |
+          MANUAL_TARGET="${{ inputs.target }}"
+          if [ -n "$MANUAL_TARGET" ] && [ "$MANUAL_TARGET" != "AUTO_DETECT" ]; then
+            echo "TARGET_SHARD=$MANUAL_TARGET" >> $GITHUB_ENV
+            echo "Selected shard: $MANUAL_TARGET"
+            exit 0
+          fi
+
+          UTC_HOUR=$(date -u +%H)
+          UTC_MIN=$(date -u +%M)
+          TOTAL_MIN=$(( 10#$UTC_HOUR * 60 + 10#$UTC_MIN ))
+
+          if [ $TOTAL_MIN -ge 1400 ] && [ $TOTAL_MIN -le 1435 ]; then
+            echo "TARGET_SHARD=AU" >> $GITHUB_ENV
+          elif [ $TOTAL_MIN -ge 110 ] && [ $TOTAL_MIN -le 145 ]; then
+            echo "TARGET_SHARD=SG" >> $GITHUB_ENV
+          elif [ $TOTAL_MIN -ge 350 ] && [ $TOTAL_MIN -le 385 ]; then
+            echo "TARGET_SHARD=AE" >> $GITHUB_ENV
+          elif [ $TOTAL_MIN -ge 470 ] && [ $TOTAL_MIN -le 505 ]; then
+            echo "TARGET_SHARD=CH" >> $GITHUB_ENV
+          elif [ $TOTAL_MIN -ge 560 ] && [ $TOTAL_MIN -le 595 ]; then
+            echo "TARGET_SHARD=UK" >> $GITHUB_ENV
+          elif [ $TOTAL_MIN -ge 860 ] && [ $TOTAL_MIN -le 895 ]; then
+            echo "TARGET_SHARD=US" >> $GITHUB_ENV
+          elif [ $TOTAL_MIN -ge 896 ] && [ $TOTAL_MIN -le 930 ]; then
+            echo "TARGET_SHARD=CA" >> $GITHUB_ENV
+          else
+            echo "TARGET_SHARD=POLL_ONLY" >> $GITHUB_ENV
+          fi
+
+      - name: Execute Pipeline Worker
+        env:
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+          SENDER_PASSWORD: ${{ secrets.SENDER_PASSWORD }}
+          SHEET_WEBHOOK: ${{ secrets.SHEET_WEBHOOK }}
+          ADMIN_NOTIFY_EMAIL: ${{ secrets.ADMIN_NOTIFY_EMAIL }}
+        run: |
+          python worker.py "$TARGET_SHARD"
