@@ -573,19 +573,50 @@ def execute_shard_cycle(shard_key, limit=30):
 
 def poll_incoming_events():
     """
-    STRICT UNREAD-PRESERVING POLLER:
-    Opens INBOX in READ-ONLY mode (EXAMINE) and uses BODY.PEEK[] so new emails
-    STAY UNREAD & HIGHLIGHTED in the user's inbox and are never marked as read.
+    STRICT UNREAD-PRESERVING & CLIENT-ONLY POLLER:
+    1. Opens INBOX & INBOX.Sent in READ-ONLY mode (EXAMINE) and uses BODY.PEEK[]
+       so incoming emails STAY UNREAD & HIGHLIGHTED in the inbox.
+    2. Strictly matches ONLY replies from emailed leads/domains or active threads
+       (NEVER logs ads, spam, cold pitches, newsletters, or system emails).
     """
-    print(f"\n[INCOMING] Checking event stream (Read-Only Peek Mode)...", flush=True)
+    print(f"\n[INCOMING] Checking event stream (Read-Only Peek + Strict Client Filter)...", flush=True)
     imail = None
+    generic_domains = {"gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "icloud.com", "aol.com", "protonmail.com", "live.com"}
     ignored_senders = [
         "sujay@lwera.com", "hello@lwera.com", "mailer-daemon", "postmaster",
         "noreply", "no-reply", "hostinger", "hunter.io", "bark.com",
-        "notifications@", "newsletter", "billing@", "updates@", "dmarc"
+        "notifications@", "newsletter", "billing@", "updates@", "dmarc",
+        "sujaysahu", "mubeen", "lovekush"
     ]
     try:
-        imail = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=20)
+        imail = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=25)
+
+        # Build strict client whitelist from INBOX.Sent (READ-ONLY PEEK)
+        sent_emails = set()
+        sent_domains = set()
+        sent_msg_ids = set()
+        st_s, _ = imail.select("INBOX.Sent", readonly=True)
+        if st_s == "OK":
+            st_m, sm = imail.search(None, "ALL")
+            if st_m == "OK" and sm[0]:
+                smids = sm[0].split()
+                for c_idx in range(0, len(smids), 80):
+                    chunk = b",".join(smids[c_idx:c_idx+80])
+                    r_s, d_s = imail.fetch(chunk, "(BODY.PEEK[HEADER.FIELDS (TO MESSAGE-ID)])")
+                    if r_s == "OK" and d_s:
+                        for item in d_s:
+                            if isinstance(item, tuple) and len(item) >= 2 and isinstance(item[1], bytes):
+                                hdr_msg = email.message_from_bytes(item[1])
+                                to_val = clean_mime_header(hdr_msg.get("To", "")).lower()
+                                mid_val = str(hdr_msg.get("Message-ID", "")).strip()
+                                if mid_val:
+                                    sent_msg_ids.add(mid_val)
+                                for em in re.findall(r'([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})', to_val):
+                                    sent_emails.add(em)
+                                    dom = em.split("@")[1]
+                                    if dom not in generic_domains:
+                                        sent_domains.add(dom)
+
         # readonly=True (IMAP EXAMINE) ensures flags (\Seen) can NEVER be modified
         imail.select("INBOX", readonly=True)
 
@@ -613,11 +644,20 @@ def poll_incoming_events():
                 from_h = clean_mime_header(msg.get("From", ""))
                 sub_h = clean_mime_header(msg.get("Subject", ""))
                 msg_id_hdr = str(msg.get("Message-ID", "")).strip()
+                in_reply_to = str(msg.get("In-Reply-To", "")).strip()
+                references = str(msg.get("References", "")).strip()
 
                 em_m = re.search(r'([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', from_h)
                 s_email = em_m.group(1).lower() if em_m else from_h.lower()
 
                 if any(x in s_email for x in ignored_senders):
+                    continue
+
+                # Strict client verification: must match emailed address, company domain, or thread Message-ID
+                s_dom = s_email.split("@")[1] if "@" in s_email else ""
+                is_thread_match = bool(sent_msg_ids and (in_reply_to in sent_msg_ids or any(smid in references for smid in sent_msg_ids)))
+                is_known_client = (s_email in sent_emails) or (s_dom and s_dom not in generic_domains and s_dom in sent_domains) or is_thread_match
+                if not is_known_client:
                     continue
 
                 is_recent = False
