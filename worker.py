@@ -196,137 +196,42 @@ def push_record_status(endpoint, shard_key, row_idx, status_flag):
         print(f"[UPDATE ERROR] Shard {shard_key} row {row_idx}: {e}", flush=True)
         return False
 
-def extract_domain(website_raw, email_raw):
-    if website_raw and website_raw.strip():
-        w = re.sub(r'^https?://', '', website_raw.strip()).split('/')[0].lower()
-        if w.startswith("www."):
-            w = w[4:]
-        if "." in w:
-            return w
-    if email_raw and "@" in email_raw:
-        return email_raw.split("@")[1].lower()
-    return ""
-
-def sync_crm_lead(lead_dict):
-    """Upserts lead event into dynamic single-row CRM ('Mails Sent - Reply' tab)."""
-    if not CRM_ENDPOINT_URI:
-        return None
-    payload = json.dumps({
-        "target": "crm_sync",
-        "action": "upsert_crm_lead",
-        "lead": lead_dict
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        CRM_ENDPOINT_URI,
-        data=payload,
-        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    )
-    try:
-        resp = script_opener.open(req, timeout=30)
-        res_data = json.loads(resp.read().decode("utf-8"))
-        return res_data
-    except Exception as e:
-        print(f"[CRM SYNC NOTICE] Lead sync: {e}", flush=True)
-        return None
-
-def check_and_send_approved_followups():
-    """
-    STRICT HUMAN APPROVAL FOLLOW-UP ENGINE:
-    Zero automated follow-up sent without user's explicit checkbox tick in Column F!
-    Only dispatches if user has ticked 'Approve Follow-up (Tick ✅)' == TRUE in sheet.
-    """
-    print("\n[FOLLOWUP] Checking for user-approved follow-ups (Tick ✅)...", flush=True)
-    if not CRM_ENDPOINT_URI:
-        print("[FOLLOWUP] CRM endpoint not configured. Standing by.", flush=True)
-        return
-
-    payload = json.dumps({
-        "target": "crm_sync",
-        "action": "get_approved_followups"
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        CRM_ENDPOINT_URI,
-        data=payload,
-        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    )
-    
-    approved_leads = []
-    try:
-        resp = script_opener.open(req, timeout=30)
-        res_data = json.loads(resp.read().decode("utf-8"))
-        if res_data.get("status") == "success":
-            approved_leads = res_data.get("leads", [])
-    except Exception as e:
-        print(f"[FOLLOWUP ERROR] Could not fetch approved leads: {e}", flush=True)
-        return
-
-    if not approved_leads:
-        print("[FOLLOWUP] Zero approved follow-ups found. Engine standing by (Human approval required).", flush=True)
-        return
-
-    print(f"[FOLLOWUP] Found {len(approved_leads)} user-approved lead(s) ready for dispatch!", flush=True)
-
-    for item in approved_leads:
-        lead_name = item.get("name") or "there"
-        email_addr = item.get("email", "").strip()
-        domain = item.get("domain", "").strip()
-        status = item.get("status", "")
-        prev_subject = item.get("subject", "").strip()
-        
-        if not email_addr or "@" not in email_addr:
-            continue
-
-        is_followup_2 = ("Follow-up 1" in status)
-        stage_name = "Follow-up 2 (Final)" if is_followup_2 else "Follow-up 1"
-        ev_type = "FOLLOWUP_2_SENT" if is_followup_2 else "FOLLOWUP_1_SENT"
-
-        clean_sub = re.sub(r'^[Rr][Ee]:\s*', '', prev_subject).strip()
-        subj = f"Re: {clean_sub}" if clean_sub else f"Quick bump re: {domain or 'website'}"
-        
-        if not is_followup_2:
-            body = (
-                f"Hi {lead_name},\n\n"
-                f"Just circling back on my earlier note regarding {domain or 'your site'} to see if you had a chance to look it over.\n\n"
-                f"Happy to walk through the exact audit or share a 2-minute overview if you're open to exploring it this week.\n\n"
-                f"Best regards,\n"
-                f"Sujay S.\n"
-                f"Head of Marketing, LW Era\n"
-                f"Web Engineering | Speed, CRO & SEO"
-            )
+def clean_mime_header(val):
+    if not val:
+        return ""
+    parts = decode_header(val)
+    out = []
+    for p, enc in parts:
+        if isinstance(p, bytes):
+            out.append(p.decode(enc or "utf-8", errors="ignore"))
         else:
-            body = (
-                f"Hi {lead_name},\n\n"
-                f"Following up one last time regarding {domain or 'your website'}. I know your schedule is packed, so I'll assume you're all set for now if I don't hear back.\n\n"
-                f"If you ever want to benchmark your mobile performance or revamp UX down the road, feel free to reach back out.\n\n"
-                f"Best regards,\n"
-                f"Sujay S.\n"
-                f"Head of Marketing, LW Era\n"
-                f"Web Engineering | Speed, CRO & SEO"
-            )
+            out.append(str(p))
+    return " ".join(out).strip()
 
-        print(f"[FOLLOWUP DISPATCH] Sending {stage_name} to {lead_name} ({email_addr})...", flush=True)
-        try:
-            dispatch_payload(email_addr, subj, body)
-            
-            # Sync back to CRM: Updates status, timeline box, next date, and resets Tick to unticked!
-            sync_crm_lead({
-                "name": lead_name,
-                "email": email_addr,
-                "domain": domain,
-                "eventType": ev_type,
-                "subject": subj,
-                "summary": f"{stage_name} sent"
-            })
-            print(f"[FOLLOWUP SUCCESS] {stage_name} dispatched & synced to CRM for {email_addr}.", flush=True)
-            
-            # Alert admin
-            emit_status_event(
-                f"🔄 Approved Follow-up Sent: {lead_name} ({email_addr})",
-                f"<p>User-approved follow-up dispatched successfully.</p><ul><li><b>Lead:</b> {lead_name} ({email_addr})</li><li><b>Stage:</b> {stage_name}</li><li><b>Subject:</b> {subj}</li><li><b>Status:</b> Checkbox unticked & timeline updated.</li></ul>"
-            )
-            time.sleep(15)
-        except Exception as e:
-            print(f"[FOLLOWUP DISPATCH ERROR] Failed for {email_addr}: {e}", flush=True)
+def log_sent_reply_row(row_8col, message_id=""):
+    """Appends an 8-column chronological row into 'Mails Sent - Reply' tab (Date & Time in Col A)."""
+    if not CRM_ENDPOINT_URI:
+        return None
+    payload_dict = {
+        "sheet": "Mails Sent - Reply",
+        "gid": 754524147,
+        "action": "append_sent_reply",
+        "rows": [row_8col]
+    }
+    if message_id:
+        payload_dict["messageIds"] = [message_id]
+    payload = json.dumps(payload_dict).encode("utf-8")
+    req = urllib.request.Request(
+        CRM_ENDPOINT_URI,
+        data=payload,
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    )
+    try:
+        resp = script_opener.open(req, timeout=30)
+        return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(f"[LOG SYNC NOTICE] Sent/Reply row log: {e}", flush=True)
+        return None
 
 def clean_location(loc_raw):
     parts = [p.strip() for p in loc_raw.split(',') if p.strip()]
@@ -634,17 +539,19 @@ def execute_shard_cycle(shard_key, limit=30):
             records_processed.append(f"{brand} ({email_addr})")
             print(f"[SUCCESS] Row {r_idx} [{brand}]: Processed & status synced.", flush=True)
 
-            # Sync to Dynamic Single-Row CRM ('Mails Sent - Reply')
-            domain_extracted = extract_domain(item.get("website", ""), email_addr)
-            sync_crm_lead({
-                "name": brand,
-                "email": email_addr,
-                "domain": domain_extracted,
-                "eventType": "SENT_INITIAL",
-                "subject": subj,
-                "summary": subj,
-                "snippet": body[:120]
-            })
+            # Append clean chronological row to 'Mails Sent - Reply' (Date & Time in Col A)
+            now_ist_str = datetime.now(TZ_OFFSET).strftime("%d %b %Y, %I:%M %p IST")
+            snip_clean = " ".join([ln.strip() for ln in body.splitlines() if ln.strip()])[:150]
+            log_sent_reply_row([
+                now_ist_str,
+                "📤 Sent (Outreach)",
+                DISPATCH_USER,
+                brand,
+                email_addr,
+                subj,
+                snip_clean,
+                "✅ Delivered"
+            ])
 
             if i < len(pending_items) - 1:
                 print("[RATE-LIMIT] Window delay: holding 60s...", flush=True)
@@ -702,8 +609,8 @@ def poll_incoming_events():
                 if res != "OK" or not data or not data[0]:
                     continue
                 msg = email.message_from_bytes(data[0][1])
-                from_h = str(msg.get("From", "")).strip()
-                sub_h = str(msg.get("Subject", "")).strip()
+                from_h = clean_mime_header(msg.get("From", ""))
+                sub_h = clean_mime_header(msg.get("Subject", ""))
                 msg_id_hdr = str(msg.get("Message-ID", "")).strip()
 
                 em_m = re.search(r'([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', from_h)
@@ -713,6 +620,7 @@ def poll_incoming_events():
                     continue
 
                 is_recent = False
+                msg_dt_ist = datetime.now(TZ_OFFSET).strftime("%d %b %Y, %I:%M %p IST")
                 try:
                     dt_hdr = msg.get("Date", "")
                     if dt_hdr:
@@ -721,6 +629,7 @@ def poll_incoming_events():
                             parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
                         age_hours = (now_utc - parsed_dt.astimezone(timezone.utc)).total_seconds() / 3600.0
                         is_recent = (age_hours <= 6.0)
+                        msg_dt_ist = parsed_dt.astimezone(TZ_OFFSET).strftime("%d %b %Y, %I:%M %p IST")
                 except Exception:
                     is_recent = False
 
@@ -736,10 +645,14 @@ def poll_incoming_events():
                     if msg.is_multipart():
                         for part in msg.walk():
                             if part.get_content_type() == "text/plain":
-                                snippet = part.get_payload(decode=True).decode("utf-8", errors="ignore")[:140].strip()
+                                raw_p = part.get_payload(decode=True).decode("utf-8", errors="ignore")
+                                lines_p = [l.strip() for l in raw_p.splitlines() if l.strip() and not l.strip().startswith(">")]
+                                snippet = " ".join(lines_p)[:150] or sub_h
                                 break
                     else:
-                        snippet = msg.get_payload(decode=True).decode("utf-8", errors="ignore")[:140].strip()
+                        raw_p = msg.get_payload(decode=True).decode("utf-8", errors="ignore")
+                        lines_p = [l.strip() for l in raw_p.splitlines() if l.strip() and not l.strip().startswith(">")]
+                        snippet = " ".join(lines_p)[:150] or sub_h
                 except Exception:
                     pass
 
@@ -747,14 +660,16 @@ def poll_incoming_events():
                 if not is_recent and not msg_id_hdr:
                     continue
 
-                sync_res = sync_crm_lead({
-                    "name": c_name,
-                    "email": s_email,
-                    "eventType": "CLIENT_REPLIED",
-                    "subject": sub_h,
-                    "snippet": snippet,
-                    "messageId": msg_id_hdr
-                })
+                sync_res = log_sent_reply_row([
+                    msg_dt_ist,
+                    "🔥 Client Replied",
+                    DISPATCH_USER,
+                    c_name,
+                    s_email,
+                    sub_h,
+                    snippet,
+                    "🔔 New Client Reply"
+                ], message_id=msg_id_hdr)
 
                 is_duplicate = isinstance(sync_res, dict) and sync_res.get("duplicate") is True
                 is_newly_logged = isinstance(sync_res, dict) and sync_res.get("newlyLogged") is True
@@ -766,7 +681,7 @@ def poll_incoming_events():
                     print(f"[CLIENT REPLY DETECTED] From: {c_name} ({s_email}) | Subj: {sub_h}", flush=True)
                     emit_status_event(
                         f"🔥 Genuine Client Reply: {c_name} ({s_email})",
-                        f"<p><b>Lead replied:</b> {c_name} ({s_email})</p><p><b>Subject:</b> {sub_h}</p><p><b>Message:</b> {snippet}</p><p>Auto follow-up switched OFF. Original email kept UNREAD in inbox.</p>"
+                        f"<p><b>Lead replied:</b> {c_name} ({s_email})</p><p><b>Subject:</b> {sub_h}</p><p><b>Message:</b> {snippet}</p><p>Logged to 'Mails Sent - Reply' sheet. Original email kept UNREAD in inbox.</p>"
                     )
     except Exception as e:
         print(f"[INCOMING ERROR] {e}", flush=True)
@@ -794,7 +709,6 @@ if __name__ == "__main__":
         if resolved == "WEEKEND_PAUSE":
             print("[WEEKEND PAUSE] Weekend detected (Saturday/Sunday). Fresh sends paused. Polling incoming only.", flush=True)
             poll_incoming_events()
-            check_and_send_approved_followups()
             sys.exit(0)
         elif resolved in REGION_MAP:
             target = resolved
@@ -804,18 +718,14 @@ if __name__ == "__main__":
     # 2. Execution Routing
     if target == "POLL_ONLY":
         poll_incoming_events()
-        check_and_send_approved_followups()
     elif target in ["BACKLOG_ALL", "ALL_QUEUES"]:
         for t in ["GMB_Australia", "GMB_Singapore", "GMB_Canada"]:
             execute_shard_cycle(t, limit=30)
             time.sleep(10)
         poll_incoming_events()
-        check_and_send_approved_followups()
     elif target in REGION_MAP:
         execute_shard_cycle(target, limit=30)
         poll_incoming_events()
-        check_and_send_approved_followups()
     else:
         print(f"[UNKNOWN TARGET] {target}. Defaulting to event polling.", flush=True)
         poll_incoming_events()
-        check_and_send_approved_followups()
