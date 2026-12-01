@@ -20,6 +20,7 @@ import imaplib
 import smtplib
 import email
 from email.header import decode_header
+from email.utils import parsedate_to_datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime, timezone, timedelta
@@ -127,11 +128,11 @@ def resolve_auto_target(now_dt):
         return "POLL_ONLY"
 
 def check_sent_count_today(shard_key):
-    """Checks Hostinger INBOX.Sent to guarantee we never exceed 30 sends/day per shard."""
+    """Checks Hostinger INBOX.Sent in read-only mode to guarantee we never exceed 30 sends/day per shard."""
     im = None
     try:
         im = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=15)
-        im.select('INBOX.Sent')
+        im.select('INBOX.Sent', readonly=True)
         today_str = datetime.now(TZ_OFFSET).strftime('%d-%b-%Y')
         st, msgs = im.search(None, f'(SINCE "{today_str}")')
         if st != "OK" or not msgs[0]:
@@ -663,32 +664,65 @@ def execute_shard_cycle(shard_key, limit=30):
         )
 
 def poll_incoming_events():
-    print(f"\n[INCOMING] Checking event stream...", flush=True)
+    """
+    STRICT UNREAD-PRESERVING POLLER:
+    Opens INBOX in READ-ONLY mode (EXAMINE) and uses BODY.PEEK[] so new emails
+    STAY UNREAD & HIGHLIGHTED in the user's inbox and are never marked as read.
+    """
+    print(f"\n[INCOMING] Checking event stream (Read-Only Peek Mode)...", flush=True)
     imail = None
+    ignored_senders = [
+        "sujay@lwera.com", "hello@lwera.com", "mailer-daemon", "postmaster",
+        "noreply", "no-reply", "hostinger", "hunter.io", "bark.com",
+        "notifications@", "newsletter", "billing@", "updates@", "dmarc"
+    ]
     try:
         imail = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=20)
-        imail.select("INBOX")
-        st, msgs = imail.search(None, "UNSEEN")
-        if st != "OK" or not msgs[0]:
-            st, msgs = imail.search(None, "ALL")
+        # readonly=True (IMAP EXAMINE) ensures flags (\Seen) can NEVER be modified
+        imail.select("INBOX", readonly=True)
 
-        if st == "OK" and msgs[0]:
-            mail_ids = msgs[0].split()
-            print(f"[INCOMING] Scanning {min(len(mail_ids), 30)} recent stream items for replies...", flush=True)
-            for mid in mail_ids[-30:]:
-                res, data = imail.fetch(mid, "(RFC822)")
-                if res != "OK":
+        target_ids = []
+        seen_id_set = set()
+        for criteria in ["UNSEEN", "ALL"]:
+            st, msgs = imail.search(None, criteria)
+            if st == "OK" and msgs[0]:
+                ids = msgs[0].split()
+                pick = ids if criteria == "UNSEEN" else ids[-15:]
+                for mid in pick:
+                    if mid not in seen_id_set:
+                        seen_id_set.add(mid)
+                        target_ids.append(mid)
+
+        if target_ids:
+            print(f"[INCOMING] Peeking {len(target_ids)} recent/unread item(s) without marking as read...", flush=True)
+            now_utc = datetime.now(timezone.utc)
+            for mid in target_ids:
+                # BODY.PEEK[] guarantees server will NEVER set \Seen flag
+                res, data = imail.fetch(mid, "(BODY.PEEK[])")
+                if res != "OK" or not data or not data[0]:
                     continue
                 msg = email.message_from_bytes(data[0][1])
                 from_h = str(msg.get("From", "")).strip()
                 sub_h = str(msg.get("Subject", "")).strip()
+                msg_id_hdr = str(msg.get("Message-ID", "")).strip()
 
                 em_m = re.search(r'([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', from_h)
                 s_email = em_m.group(1).lower() if em_m else from_h.lower()
 
-                # Exclude self and system daemons
-                if any(x in s_email for x in ["sujay@lwera.com", "hello@lwera.com", "mailer-daemon", "postmaster", "noreply", "hostinger"]):
+                if any(x in s_email for x in ignored_senders):
                     continue
+
+                is_recent = False
+                try:
+                    dt_hdr = msg.get("Date", "")
+                    if dt_hdr:
+                        parsed_dt = parsedate_to_datetime(dt_hdr)
+                        if parsed_dt.tzinfo is None:
+                            parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+                        age_hours = (now_utc - parsed_dt.astimezone(timezone.utc)).total_seconds() / 3600.0
+                        is_recent = (age_hours <= 6.0)
+                except Exception:
+                    is_recent = False
 
                 c_name = ""
                 nm = re.match(r'^([^<]+)<', from_h)
@@ -709,18 +743,31 @@ def poll_incoming_events():
                 except Exception:
                     pass
 
-                print(f"[CLIENT REPLY DETECTED] From: {c_name} ({s_email}) | Subj: {sub_h}", flush=True)
-                sync_crm_lead({
+                # Only process recent replies OR items Apps Script deduplicates via messageId
+                if not is_recent and not msg_id_hdr:
+                    continue
+
+                sync_res = sync_crm_lead({
                     "name": c_name,
                     "email": s_email,
                     "eventType": "CLIENT_REPLIED",
                     "subject": sub_h,
-                    "snippet": snippet
+                    "snippet": snippet,
+                    "messageId": msg_id_hdr
                 })
-                emit_status_event(
-                    f"🔥 Genuine Client Reply: {c_name} ({s_email})",
-                    f"<p><b>Lead replied:</b> {c_name} ({s_email})</p><p><b>Subject:</b> {sub_h}</p><p><b>Message:</b> {snippet}</p><p>Auto follow-up automatically switched to OFF.</p>"
-                )
+
+                is_duplicate = isinstance(sync_res, dict) and sync_res.get("duplicate") is True
+                is_newly_logged = isinstance(sync_res, dict) and sync_res.get("newlyLogged") is True
+
+                if is_duplicate:
+                    continue
+
+                if is_newly_logged or is_recent:
+                    print(f"[CLIENT REPLY DETECTED] From: {c_name} ({s_email}) | Subj: {sub_h}", flush=True)
+                    emit_status_event(
+                        f"🔥 Genuine Client Reply: {c_name} ({s_email})",
+                        f"<p><b>Lead replied:</b> {c_name} ({s_email})</p><p><b>Subject:</b> {sub_h}</p><p><b>Message:</b> {snippet}</p><p>Auto follow-up switched OFF. Original email kept UNREAD in inbox.</p>"
+                    )
     except Exception as e:
         print(f"[INCOMING ERROR] {e}", flush=True)
     finally:
