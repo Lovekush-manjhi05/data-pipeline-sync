@@ -20,7 +20,7 @@ import imaplib
 import smtplib
 import email
 from email.header import decode_header
-from email.utils import parsedate_to_datetime
+from email.utils import parsedate_to_datetime, formatdate
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime, timezone, timedelta
@@ -436,6 +436,7 @@ def dispatch_payload(to_email, subject, body_text):
     msg["From"] = f"Sujay | LW Era <{DISPATCH_USER}>"
     msg["To"] = to_email
     msg["Subject"] = subject
+    msg["Date"] = formatdate(localtime=True)
 
     part_text = MIMEText(body_text, "plain", "utf-8")
     msg.attach(part_text)
