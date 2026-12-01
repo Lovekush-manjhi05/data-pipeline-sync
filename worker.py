@@ -164,7 +164,7 @@ def pull_pending_records(endpoint, shard_key, limit=30):
     }
     req = urllib.request.Request(endpoint, data=payload, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with script_opener.open(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             if data.get("status") == "success":
                 return data.get("leads", [])
@@ -189,12 +189,38 @@ def push_record_status(endpoint, shard_key, row_idx, status_flag):
     }
     req = urllib.request.Request(endpoint, data=payload, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with script_opener.open(req, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("status") == "success"
     except Exception as e:
         print(f"[UPDATE ERROR] Shard {shard_key} row {row_idx}: {e}", flush=True)
         return False
+
+def daily_shard_status(shard_key, mode="check"):
+    """Prevents duplicate sends by delayed crons if a shard already ran today."""
+    if not CRM_ENDPOINT_URI:
+        return True
+    today_ist = datetime.now(TZ_OFFSET).strftime("%Y-%m-%d")
+    payload = json.dumps({
+        "sheet": "Mails Sent - Reply",
+        "action": "daily_shard_lock",
+        "mode": mode,
+        "tab": shard_key,
+        "date": today_ist
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        CRM_ENDPOINT_URI,
+        data=payload,
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    )
+    try:
+        with script_opener.open(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if "allowed" in data:
+                return bool(data["allowed"])
+        return True
+    except Exception:
+        return True
 
 def clean_mime_header(val):
     if not val:
@@ -501,9 +527,13 @@ def emit_status_event(subject, html_content):
     except Exception as e:
         print(f"[STATUS WARNING] Report dispatch failed: {e}", flush=True)
 
-def execute_shard_cycle(shard_key, limit=30):
+def execute_shard_cycle(shard_key, limit=30, enforce_daily_lock=False):
     reg_info = REGION_MAP.get(shard_key, {})
     reg_name = reg_info.get("name", shard_key)
+
+    if enforce_daily_lock and not daily_shard_status(shard_key, mode="check"):
+        print(f"[DAILY LOCK] Shard '{shard_key}' already completed today. Skipping duplicate cron run.", flush=True)
+        return
 
     print(f"\n[CYCLE] Starting execution for shard: {shard_key} ({reg_name})...", flush=True)
 
@@ -516,6 +546,7 @@ def execute_shard_cycle(shard_key, limit=30):
 
     sent_total = 0
     skipped_total = 0
+    hit_ratelimit = False
     records_processed = []
 
     for i, raw_item in enumerate(pending_items):
@@ -555,12 +586,20 @@ def execute_shard_cycle(shard_key, limit=30):
             ])
 
             if i < len(pending_items) - 1:
-                print("[RATE-LIMIT] Window delay: holding 60s...", flush=True)
-                time.sleep(60)
+                print("[PACING] Window delay: holding 30s...", flush=True)
+                time.sleep(30)
 
         except Exception as e:
+            err_msg = str(e).lower()
             print(f"[ERROR] Dispatch failed for {email_addr}: {e}", flush=True)
+            if "451" in err_msg or "ratelimit" in err_msg or "limit" in err_msg:
+                print("[RATE-LIMIT GUARD] Provider limit hit — keeping remaining leads Pending and stopping batch safely.", flush=True)
+                hit_ratelimit = True
+                break
             push_record_status(ENDPOINT_URI, shard_key, r_idx, "❌ Send Failed")
+
+    if sent_total > 0 and not hit_ratelimit:
+        daily_shard_status(shard_key, mode="mark")
 
     print(f"[COMPLETE] Shard {shard_key}: {sent_total} processed, {skipped_total} skipped.", flush=True)
 
@@ -568,7 +607,7 @@ def execute_shard_cycle(shard_key, limit=30):
         items_html = "".join([f"<li>{b}</li>" for b in records_processed])
         emit_status_event(
             f"✅ Pipeline Report: {reg_name} Shard ({sent_total} Processed)",
-            f"<p>Shard <b>{reg_name} ({shard_key})</b> cycle successfully finished.</p><ul><li><b>Processed:</b> {sent_total}</li><li><b>Skipped:</b> {skipped_total}</li><li><b>Time:</b> {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Processed Entities:</b></p><ul>{items_html}</ul><p>Status synchronized to sheet with 60s pacing.</p>"
+            f"<p>Shard <b>{reg_name} ({shard_key})</b> cycle successfully finished.</p><ul><li><b>Processed:</b> {sent_total}</li><li><b>Skipped:</b> {skipped_total}</li><li><b>Time:</b> {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Processed Entities:</b></p><ul>{items_html}</ul><p>Status synchronized to sheet with 30s pacing.</p>"
         )
 
 def poll_incoming_events():
@@ -743,8 +782,10 @@ if __name__ == "__main__":
     print(f"   Input Target: {target} | Time: {now_dt.strftime('%d %b %Y, %I:%M %p IST')}", flush=True)
     print("=" * 70, flush=True)
 
+    is_cron_auto = target in ["AUTO_DETECT", "POLL_ONLY", "WATCHDOG_ONLY"]
+
     # 1. Smart Dynamic Resolution: If target is AUTO_DETECT or POLL_ONLY, auto-route to current wide window
-    if target in ["AUTO_DETECT", "POLL_ONLY", "WATCHDOG_ONLY"]:
+    if is_cron_auto:
         resolved = resolve_auto_target(now_dt)
         print(f"[DYNAMIC RESOLUTION] Current window resolved to: {resolved}", flush=True)
         if resolved == "WEEKEND_PAUSE":
@@ -761,11 +802,11 @@ if __name__ == "__main__":
         poll_incoming_events()
     elif target in ["BACKLOG_ALL", "ALL_QUEUES"]:
         for t in ["GMB_Australia", "GMB_Singapore", "GMB_Canada"]:
-            execute_shard_cycle(t, limit=30)
+            execute_shard_cycle(t, limit=30, enforce_daily_lock=False)
             time.sleep(10)
         poll_incoming_events()
     elif target in REGION_MAP:
-        execute_shard_cycle(target, limit=30)
+        execute_shard_cycle(target, limit=30, enforce_daily_lock=is_cron_auto)
         poll_incoming_events()
     else:
         print(f"[UNKNOWN TARGET] {target}. Defaulting to event polling.", flush=True)
