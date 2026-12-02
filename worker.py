@@ -44,28 +44,37 @@ MAIL_IMAP_HOST = "172.65.188.64"
 MAIL_SMTP_HOST = "172.65.255.143"
 
 REGION_MAP = {
+    "GMB_NewZealand":  {"hour": 3,  "minute": 0,  "name": "New Zealand"},
     "GMB_Australia":   {"hour": 5,  "minute": 0,  "name": "Australia"},
-    "GMB_Singapore":   {"hour": 7,  "minute": 30, "name": "Singapore"},
-    "GMB_UAE":         {"hour": 11, "minute": 30, "name": "UAE"},
-    "GMB_Switzerland": {"hour": 13, "minute": 30, "name": "Switzerland"},
-    "GMB_UK":          {"hour": 15, "minute": 0,  "name": "UK"},
-    "GMB_USA":         {"hour": 20, "minute": 0,  "name": "USA"},
-    "GMB_Canada":      {"hour": 20, "minute": 30, "name": "Canada"}
+    "GMB_Singapore":   {"hour": 8,  "minute": 0,  "name": "Singapore"},
+    "GMB_UAE":         {"hour": 12, "minute": 0,  "name": "UAE"},
+    "GMB_SouthAfrica": {"hour": 14, "minute": 0,  "name": "South Africa"},
+    "GMB_Switzerland": {"hour": 15, "minute": 0,  "name": "Switzerland"},
+    "GMB_UK":          {"hour": 16, "minute": 0,  "name": "UK"},
+    "GMB_Ireland":     {"hour": 16, "minute": 15, "name": "Ireland"},
+    "GMB_USA":         {"hour": 21, "minute": 0,  "name": "USA"},
+    "GMB_Canada":      {"hour": 21, "minute": 30, "name": "Canada"}
 }
 
 ALIAS_MAP = {
+    "NZ": "GMB_NewZealand",
     "AU": "GMB_Australia",
     "SG": "GMB_Singapore",
     "AE": "GMB_UAE",
+    "ZA": "GMB_SouthAfrica",
     "CH": "GMB_Switzerland",
     "UK": "GMB_UK",
+    "IE": "GMB_Ireland",
     "US": "GMB_USA",
     "CA": "GMB_Canada",
+    "GMB_NEWZEALAND": "GMB_NewZealand",
     "GMB_AUSTRALIA": "GMB_Australia",
     "GMB_SINGAPORE": "GMB_Singapore",
     "GMB_UAE": "GMB_UAE",
+    "GMB_SOUTHAFRICA": "GMB_SouthAfrica",
     "GMB_SWITZERLAND": "GMB_Switzerland",
     "GMB_UK": "GMB_UK",
+    "GMB_IRELAND": "GMB_Ireland",
     "GMB_USA": "GMB_USA",
     "GMB_CANADA": "GMB_Canada"
 }
@@ -109,26 +118,32 @@ def resolve_auto_target(now_dt):
 
     m = now_dt.hour * 60 + now_dt.minute
 
-    # Continuous wide windows in IST (Zero chance of missing due to queue delay)
-    if 300 <= m < 450:       # 05:00 AM - 07:29 AM IST (2.5 hr window)
+    # 10-Country Relaxed Founder Desk Windows (IST, Mon-Fri)
+    if 180 <= m < 300:        # 03:00 AM - 04:59 AM IST
+        return "GMB_NewZealand"
+    elif 300 <= m < 480:      # 05:00 AM - 07:59 AM IST
         return "GMB_Australia"
-    elif 450 <= m < 690:     # 07:30 AM - 11:29 AM IST (4.0 hr window)
+    elif 480 <= m < 720:      # 08:00 AM - 11:59 AM IST
         return "GMB_Singapore"
-    elif 690 <= m < 810:     # 11:30 AM - 01:29 PM IST (2.0 hr window)
+    elif 720 <= m < 840:      # 12:00 PM - 01:59 PM IST
         return "GMB_UAE"
-    elif 810 <= m < 900:     # 01:30 PM - 02:59 PM IST (1.5 hr window)
+    elif 840 <= m < 900:      # 02:00 PM - 02:59 PM IST
+        return "GMB_SouthAfrica"
+    elif 900 <= m < 960:      # 03:00 PM - 03:59 PM IST
         return "GMB_Switzerland"
-    elif 900 <= m < 1200:    # 03:00 PM - 07:59 PM IST (5.0 hr window)
+    elif 960 <= m < 975:      # 04:00 PM - 04:14 PM IST
         return "GMB_UK"
-    elif 1200 <= m < 1230:   # 08:00 PM - 08:29 PM IST (0.5 hr window)
+    elif 975 <= m < 1260:     # 04:15 PM - 08:59 PM IST
+        return "GMB_Ireland"
+    elif 1260 <= m < 1290:    # 09:00 PM - 09:29 PM IST
         return "GMB_USA"
-    elif 1230 <= m < 1440:   # 08:30 PM - 11:59 PM IST (3.5 hr window)
+    elif 1290 <= m < 1440:    # 09:30 PM - 11:59 PM IST
         return "GMB_Canada"
     else:
         return "POLL_ONLY"
 
 def check_sent_count_today(shard_key):
-    """Checks Hostinger INBOX.Sent in read-only mode to guarantee we never exceed 30 sends/day per shard."""
+    """Checks Hostinger INBOX.Sent in read-only mode (50/day target per region)."""
     im = None
     try:
         im = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=15)
@@ -221,6 +236,26 @@ def daily_shard_status(shard_key, mode="check"):
         return True
     except Exception:
         return True
+
+def consume_dispatch_target():
+    """Fetches exact queued shard dispatched by Google Cloud Scheduler, if any."""
+    if not CRM_ENDPOINT_URI:
+        return ""
+    payload = json.dumps({
+        "sheet": "Mails Sent - Reply",
+        "action": "consume_dispatch_target"
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        CRM_ENDPOINT_URI,
+        data=payload,
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    )
+    try:
+        with script_opener.open(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return str(data.get("target", "")).strip()
+    except Exception:
+        return ""
 
 def clean_mime_header(val):
     if not val:
@@ -383,35 +418,91 @@ def parse_record(lead_row):
         "details_raw": details_raw
     }
 
+def clean_copy_text(txt):
+    """Ensure plain natural English without links or double hyphens."""
+    txt = txt.replace("--", ",").replace("—", ",")
+    txt = re.sub(r'https?://\S+', '', txt).strip()
+    return txt
+
 def format_message(lead):
     brand = lead["brand"]
     contact_raw = lead.get("contact_raw") or lead.get("contact", "")
     details_raw = lead.get("details_raw") or lead.get("details", "")
-    
+
     greeting = parse_greeting(contact_raw, brand)
     full_loc, city, suburb = clean_location(re.search(r'Location:\s*([^\n\r]+)', details_raw, re.I).group(1) if re.search(r'Location:\s*([^\n\r]+)', details_raw, re.I) else "")
-    cat_raw = re.search(r'Category:\s*([^\n\r]+)', details_raw, re.I).group(1) if re.search(r'Category:\s*([^\n\r]+)', details_raw, re.I) else "business"
+    cat_raw = re.search(r'Category:\s*([^\n\r]+)', details_raw, re.I).group(1).strip() if re.search(r'Category:\s*([^\n\r]+)', details_raw, re.I) else "business"
     niche_phrase = clean_niche(cat_raw, city)
-    
+
     bucket_m = re.search(r'Bucket:\s*([^\n\r]+)', details_raw, re.I)
     bucket_full = bucket_m.group(1).strip() if bucket_m else "Bucket B"
 
-    is_shopify = "shopify d2c" in details_raw.lower() or "shopify d2c" in cat_raw.lower() or "shopify" in cat_raw.lower()
+    offer_m = re.search(r'Offer:\s*([^\n\r]+)', details_raw, re.I)
+    offer_raw = offer_m.group(1).strip() if offer_m else ""
+
+    hook_m = re.search(r'Hook:\s*([^\n\r]+)', details_raw, re.I)
+    hook_raw = clean_copy_text(hook_m.group(1).strip()) if hook_m else ""
+    hook_clause = hook_raw.rstrip(".") if hook_raw else ""
+    if hook_clause and len(hook_clause) > 1 and hook_clause[0].isupper() and not hook_clause.startswith(("Shopify", "WordPress", "Wix", "PDP", "LCP")):
+        hook_clause = hook_clause[0].lower() + hook_clause[1:]
+
+    d_low = details_raw.lower()
+    c_low = cat_raw.lower()
+    o_low = offer_raw.lower()
+
+    is_migration = ("migration" in c_low or "migration" in o_low or "replatform" in d_low)
+    is_tweaks = ("tweak" in c_low or "tweak" in o_low or "wordpress" in c_low or "wix" in c_low or "squarespace" in c_low or "woocommerce" in c_low) and not is_migration
+    is_shopify = ("shopify" in c_low or "shopify d2c" in d_low or "cro redesign" in o_low) and not is_migration and not is_tweaks
 
     if is_shopify:
         subject = f"quick thought on {brand}'s online store"
+        obs = f"I was looking through {brand}'s Shopify store on mobile and noticed {hook_clause}." if hook_clause else f"I was looking at {brand}'s online store on mobile and noticed a few UX and PDP speed gaps holding back conversion and cart upsells."
         body_paras = f"""{greeting}
 
-I was looking at {brand}'s online store on mobile and noticed a few gaps holding back store speed, Google visibility, and turning visitors into orders.
+{obs}
 
-Which area matters most to you right now—a faster mobile store, more orders and conversions, or stronger Google visibility?
+Would you be open to a quick 2-minute Loom audit showing where mobile visitors are dropping off, or a starter CRO sprint to lift cart and bundle value?
 
-Reply with your main focus (or any issue), and I'll send over a quick, honest audit tailored to {brand}."""
+Just reply with "audit" or your main focus, and I will send it over."""
 
         signature = """Warm regards,
 Sujay S.
 Head of Growth, LW Era
 Shopify Development | Migration | Store Speed & SEO
+lwera.com | sujay@lwera.com"""
+
+    elif is_migration:
+        subject = f"quick note on {brand}'s mobile checkout"
+        obs = f"I checked {brand} on mobile and noticed {hook_clause} on your current setup." if hook_clause else f"I checked {brand} on mobile and noticed checkout and page speed friction on your current WordPress/Wix setup."
+        body_paras = f"""{greeting}
+
+{obs}
+
+Brands in your space usually unlock faster checkout and higher average order value once they move to a clean Shopify build, and we handle the full migration with zero downtime or SEO loss.
+
+Would it help if I sent a quick 2-minute breakdown of what that transition would look like for {brand}?"""
+
+        signature = """Warm regards,
+Sujay S.
+Head of Growth, LW Era
+Shopify Development | Migration | Store Speed & SEO
+lwera.com | sujay@lwera.com"""
+
+    elif is_tweaks:
+        subject = f"quick fix for {brand}'s mobile speed"
+        obs = f"I was looking at {brand} on mobile and noticed {hook_clause}." if hook_clause else f"I was looking at {brand} on mobile and noticed a couple of speed and layout issues costing enquiries."
+        body_paras = f"""{greeting}
+
+{obs}
+
+If you prefer staying on your current platform, we offer a fast fixed-price tweak package to clean up mobile speed, layout friction, and conversion flow in a few days without rebuilding from scratch.
+
+Want me to send over the 2-minute breakdown for {brand}?"""
+
+        signature = """Warm regards,
+Sujay S.
+Head of Growth, LW Era
+Web Engineering | Speed, CRO & SEO
 lwera.com | sujay@lwera.com"""
 
     else:
@@ -422,11 +513,11 @@ lwera.com | sujay@lwera.com"""
             subject = f"quick question regarding {brand}'s web presence"
             body_paras = f"""{greeting}
 
-I noticed {brand}{in_city} has a strong local presence, but no dedicated website—meaning high-intent Google searches for {niche_phrase} in your area go straight to competitors.
+I noticed {brand}{in_city} has a strong local presence, but no dedicated website yet, so high-intent Google searches for {niche_phrase} go straight to competitors.
 
-Which area is your top priority right now—launching a fast quote-ready site, more direct calls, or stronger local Google visibility?
+Which area is your top priority right now: launching a fast quote-ready site, more direct calls, or stronger local Google visibility?
 
-Reply with your main focus, and I'll send a quick, honest audit tailored to {brand}."""
+Reply with your main focus, and I will send a quick, honest audit tailored to {brand}."""
 
         elif "bucket b" in bucket_full.lower() and "bucket c" not in bucket_full.lower():
             subject = f"quick thought on {brand}'s mobile setup"
@@ -434,9 +525,9 @@ Reply with your main focus, and I'll send a quick, honest audit tailored to {bra
 
 I was looking at {brand}{in_city} on mobile and noticed an outdated setup holding back page speed, Google visibility, and incoming enquiries.
 
-Which area matters most to you right now—a faster mobile site, more quote enquiries, or stronger Google visibility?
+Which area matters most to you right now: a faster mobile site, more quote enquiries, or stronger Google visibility?
 
-Reply with your main focus (or any issue), and I'll send over a quick, honest audit tailored to {brand}."""
+Reply with your main focus (or any issue), and I will send over a quick, honest audit tailored to {brand}."""
 
         else:
             subject = f"quick thought on {brand}'s mobile setup"
@@ -444,9 +535,9 @@ Reply with your main focus (or any issue), and I'll send over a quick, honest au
 
 I was looking at {brand}{in_city} on mobile and noticed gaps holding back page speed, Google visibility, and visitor bookings.
 
-Which area matters most right now—a faster mobile site, more bookings and leads, or stronger Google visibility?
+Which area matters most right now: a faster mobile site, more bookings and leads, or stronger Google visibility?
 
-Reply with your main focus (or any issue), and I'll send a quick, honest audit tailored to {brand}."""
+Reply with your main focus (or any issue), and I will send over a quick, honest audit tailored to {brand}."""
 
         signature = """Warm regards,
 Sujay S.
@@ -527,7 +618,7 @@ def emit_status_event(subject, html_content):
     except Exception as e:
         print(f"[STATUS WARNING] Report dispatch failed: {e}", flush=True)
 
-def execute_shard_cycle(shard_key, limit=30, enforce_daily_lock=False):
+def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
     reg_info = REGION_MAP.get(shard_key, {})
     reg_name = reg_info.get("name", shard_key)
 
@@ -586,8 +677,8 @@ def execute_shard_cycle(shard_key, limit=30, enforce_daily_lock=False):
             ])
 
             if i < len(pending_items) - 1:
-                print("[PACING] Window delay: holding 30s...", flush=True)
-                time.sleep(30)
+                print("[PACING] Window delay: holding 10s...", flush=True)
+                time.sleep(10)
 
         except Exception as e:
             err_msg = str(e).lower()
@@ -607,7 +698,7 @@ def execute_shard_cycle(shard_key, limit=30, enforce_daily_lock=False):
         items_html = "".join([f"<li>{b}</li>" for b in records_processed])
         emit_status_event(
             f"✅ Pipeline Report: {reg_name} Shard ({sent_total} Processed)",
-            f"<p>Shard <b>{reg_name} ({shard_key})</b> cycle successfully finished.</p><ul><li><b>Processed:</b> {sent_total}</li><li><b>Skipped:</b> {skipped_total}</li><li><b>Time:</b> {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Processed Entities:</b></p><ul>{items_html}</ul><p>Status synchronized to sheet with 30s pacing.</p>"
+            f"<p>Shard <b>{reg_name} ({shard_key})</b> cycle successfully finished.</p><ul><li><b>Processed:</b> {sent_total}</li><li><b>Skipped:</b> {skipped_total}</li><li><b>Time:</b> {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Processed Entities:</b></p><ul>{items_html}</ul><p>Status synchronized to sheet with 10s pacing.</p>"
         )
 
 def poll_incoming_events():
@@ -784,29 +875,41 @@ if __name__ == "__main__":
 
     is_cron_auto = target in ["AUTO_DETECT", "POLL_ONLY", "WATCHDOG_ONLY"]
 
-    # 1. Smart Dynamic Resolution: If target is AUTO_DETECT or POLL_ONLY, auto-route to current wide window
+    # Weekend pause check (Mon-Fri only)
+    if is_cron_auto and now_dt.weekday() in [5, 6]:
+        print("[WEEKEND PAUSE] Weekend detected (Saturday/Sunday). Fresh sends paused. Polling incoming only.", flush=True)
+        poll_incoming_events()
+        sys.exit(0)
+
+    # 1. Check if Google Cloud Scheduler queued an exact country shard
     if is_cron_auto:
-        resolved = resolve_auto_target(now_dt)
-        print(f"[DYNAMIC RESOLUTION] Current window resolved to: {resolved}", flush=True)
-        if resolved == "WEEKEND_PAUSE":
-            print("[WEEKEND PAUSE] Weekend detected (Saturday/Sunday). Fresh sends paused. Polling incoming only.", flush=True)
-            poll_incoming_events()
-            sys.exit(0)
-        elif resolved in REGION_MAP:
-            target = resolved
+        queued_shard = consume_dispatch_target()
+        if queued_shard and queued_shard in REGION_MAP:
+            print(f"[CLOUD QUEUE] Consumed exact Google Cloud dispatch target: {queued_shard}", flush=True)
+            target = queued_shard
+            is_cron_auto = False
         else:
-            target = "POLL_ONLY"
+            resolved = resolve_auto_target(now_dt)
+            print(f"[DYNAMIC RESOLUTION] Current window resolved to: {resolved}", flush=True)
+            if resolved == "WEEKEND_PAUSE":
+                print("[WEEKEND PAUSE] Weekend detected (Saturday/Sunday). Fresh sends paused. Polling incoming only.", flush=True)
+                poll_incoming_events()
+                sys.exit(0)
+            elif resolved in REGION_MAP:
+                target = resolved
+            else:
+                target = "POLL_ONLY"
 
     # 2. Execution Routing
     if target == "POLL_ONLY":
         poll_incoming_events()
     elif target in ["BACKLOG_ALL", "ALL_QUEUES"]:
-        for t in ["GMB_Australia", "GMB_Singapore", "GMB_Canada"]:
-            execute_shard_cycle(t, limit=30, enforce_daily_lock=False)
+        for t in list(REGION_MAP.keys()):
+            execute_shard_cycle(t, limit=50, enforce_daily_lock=False)
             time.sleep(10)
         poll_incoming_events()
     elif target in REGION_MAP:
-        execute_shard_cycle(target, limit=30, enforce_daily_lock=is_cron_auto)
+        execute_shard_cycle(target, limit=50, enforce_daily_lock=is_cron_auto)
         poll_incoming_events()
     else:
         print(f"[UNKNOWN TARGET] {target}. Defaulting to event polling.", flush=True)
