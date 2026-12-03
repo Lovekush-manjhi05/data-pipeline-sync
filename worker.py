@@ -699,8 +699,8 @@ def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
             ])
 
             if i < len(pending_items) - 1:
-                print("[PACING] Window delay: holding 10s...", flush=True)
-                time.sleep(10)
+                print("[PACING] Window delay: holding 5s...", flush=True)
+                time.sleep(5)
 
         except Exception as e:
             err_msg = str(e).lower()
@@ -722,7 +722,7 @@ def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
         items_html = "".join([f"<li>{b}</li>" for b in records_processed])
         emit_status_event(
             f"✅ Pipeline Report: {reg_name} Shard ({sent_total} Processed)",
-            f"<p>Shard <b>{reg_name} ({shard_key})</b> cycle successfully finished.</p><ul><li><b>Processed:</b> {sent_total}</li><li><b>Skipped:</b> {skipped_total}</li><li><b>Time:</b> {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Processed Entities:</b></p><ul>{items_html}</ul><p>Status synchronized to sheet with 10s pacing.</p>"
+            f"<p>Shard <b>{reg_name} ({shard_key})</b> cycle successfully finished.</p><ul><li><b>Processed:</b> {sent_total}</li><li><b>Skipped:</b> {skipped_total}</li><li><b>Time:</b> {datetime.now(TZ_OFFSET).strftime('%d %b %Y, %I:%M %p IST')}</li></ul><p><b>Processed Entities:</b></p><ul>{items_html}</ul><p>Status synchronized to sheet with 5s pacing.</p>"
         )
 
 def poll_incoming_events():
