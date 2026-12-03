@@ -443,6 +443,7 @@ def format_message(lead):
     hook_m = re.search(r'Hook:\s*([^\n\r]+)', details_raw, re.I)
     hook_raw = clean_copy_text(hook_m.group(1).strip()) if hook_m else ""
     hook_clause = hook_raw.rstrip(".") if hook_raw else ""
+    is_imperative_hook = bool(re.match(r'^(remove|fix|replace|add|reduce|clean|optimize|streamline|move|simplify|speed|improve|update|upgrade)\b', hook_clause, re.I))
     if hook_clause and len(hook_clause) > 1 and hook_clause[0].isupper() and not hook_clause.startswith(("Shopify", "WordPress", "Wix", "PDP", "LCP")):
         hook_clause = hook_clause[0].lower() + hook_clause[1:]
 
@@ -450,13 +451,24 @@ def format_message(lead):
     c_low = cat_raw.lower()
     o_low = offer_raw.lower()
 
-    is_migration = ("migration" in c_low or "migration" in o_low or "replatform" in d_low)
-    is_tweaks = ("tweak" in c_low or "tweak" in o_low or "wordpress" in c_low or "wix" in c_low or "squarespace" in c_low or "woocommerce" in c_low) and not is_migration
-    is_shopify = ("shopify" in c_low or "shopify d2c" in d_low or "cro redesign" in o_low) and not is_migration and not is_tweaks
+    is_migration = bool(re.search(r'\bmigration\b|\breplatform', c_low) or re.search(r'\bmigration\b|\breplatform', o_low) or re.search(r'wordpress/wix migration|shopify migration|\breplatform', d_low))
+    is_tweaks = bool(re.search(r'\btweaks?\b|\bwordpress\b|\bwix\b|\bsquarespace\b|\bwoocommerce\b', c_low) or re.search(r'\btweaks?\b', o_low)) and not is_migration
+    is_shopify = bool(re.search(r'\bshopify\b|cro redesign', c_low) or "shopify d2c" in d_low or "cro redesign" in o_low) and not is_migration and not is_tweaks
+
+    def build_obs(prefix_noun, prefix_imp, fallback):
+        if not hook_clause:
+            return fallback
+        if is_imperative_hook:
+            return f"{prefix_imp}: {hook_clause}."
+        return f"{prefix_noun} {hook_clause}."
 
     if is_shopify:
         subject = f"quick thought on {brand}'s online store"
-        obs = f"I was looking through {brand}'s Shopify store on mobile and noticed {hook_clause}." if hook_clause else f"I was looking at {brand}'s online store on mobile and noticed a few UX and PDP speed gaps holding back conversion and cart upsells."
+        obs = build_obs(
+            f"I was looking through {brand}'s Shopify store on mobile and noticed",
+            f"I was looking through {brand}'s Shopify store on mobile and spotted one quick win",
+            f"I was looking at {brand}'s online store on mobile and noticed a few UX and PDP speed gaps holding back conversion and cart upsells."
+        )
         body_paras = f"""{greeting}
 
 {obs}
@@ -473,7 +485,11 @@ lwera.com | sujay@lwera.com"""
 
     elif is_migration:
         subject = f"quick note on {brand}'s mobile checkout"
-        obs = f"I checked {brand} on mobile and noticed {hook_clause} on your current setup." if hook_clause else f"I checked {brand} on mobile and noticed checkout and page speed friction on your current WordPress/Wix setup."
+        obs = build_obs(
+            f"I checked {brand} on mobile and noticed",
+            f"I checked {brand} on mobile and spotted one clear opportunity",
+            f"I checked {brand} on mobile and noticed checkout and page speed friction on your current WordPress/Wix setup."
+        )
         body_paras = f"""{greeting}
 
 {obs}
@@ -490,7 +506,11 @@ lwera.com | sujay@lwera.com"""
 
     elif is_tweaks:
         subject = f"quick fix for {brand}'s mobile speed"
-        obs = f"I was looking at {brand} on mobile and noticed {hook_clause}." if hook_clause else f"I was looking at {brand} on mobile and noticed a couple of speed and layout issues costing enquiries."
+        obs = build_obs(
+            f"I was looking at {brand} on mobile and noticed",
+            f"I was looking at {brand} on mobile and spotted one quick fix",
+            f"I was looking at {brand} on mobile and noticed a couple of speed and layout issues costing enquiries."
+        )
         body_paras = f"""{greeting}
 
 {obs}
@@ -622,8 +642,8 @@ def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
     reg_info = REGION_MAP.get(shard_key, {})
     reg_name = reg_info.get("name", shard_key)
 
-    if enforce_daily_lock and not daily_shard_status(shard_key, mode="check"):
-        print(f"[DAILY LOCK] Shard '{shard_key}' already completed today. Skipping duplicate cron run.", flush=True)
+    if enforce_daily_lock and not daily_shard_status(shard_key, mode="claim"):
+        print(f"[DAILY LOCK] Shard '{shard_key}' already running or completed today. Skipping duplicate run.", flush=True)
         return
 
     print(f"\n[CYCLE] Starting execution for shard: {shard_key} ({reg_name})...", flush=True)
@@ -631,6 +651,8 @@ def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
     pending_items = pull_pending_records(ENDPOINT_URI, shard_key, limit=limit)
     if not pending_items:
         print(f"[CYCLE] Zero pending records in shard '{shard_key}'. Exiting cycle.", flush=True)
+        if enforce_daily_lock:
+            daily_shard_status(shard_key, mode="release")
         return
 
     print(f"[CYCLE] Found {len(pending_items)} records to process (Max {limit}).", flush=True)
@@ -691,6 +713,8 @@ def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
 
     if sent_total > 0 and not hit_ratelimit:
         daily_shard_status(shard_key, mode="mark")
+    elif enforce_daily_lock:
+        daily_shard_status(shard_key, mode="release")
 
     print(f"[COMPLETE] Shard {shard_key}: {sent_total} processed, {skipped_total} skipped.", flush=True)
 
@@ -909,7 +933,7 @@ if __name__ == "__main__":
             time.sleep(10)
         poll_incoming_events()
     elif target in REGION_MAP:
-        execute_shard_cycle(target, limit=50, enforce_daily_lock=is_cron_auto)
+        execute_shard_cycle(target, limit=50, enforce_daily_lock=True)
         poll_incoming_events()
     else:
         print(f"[UNKNOWN TARGET] {target}. Defaulting to event polling.", flush=True)
