@@ -44,16 +44,24 @@ MAIL_IMAP_HOST = "172.65.188.64"
 MAIL_SMTP_HOST = "172.65.255.143"
 
 REGION_MAP = {
-    "GMB_NewZealand":  {"hour": 3,  "minute": 0,  "name": "New Zealand"},
-    "GMB_Australia":   {"hour": 5,  "minute": 0,  "name": "Australia"},
-    "GMB_Singapore":   {"hour": 8,  "minute": 0,  "name": "Singapore"},
-    "GMB_UAE":         {"hour": 12, "minute": 0,  "name": "UAE"},
-    "GMB_SouthAfrica": {"hour": 14, "minute": 0,  "name": "South Africa"},
-    "GMB_Switzerland": {"hour": 15, "minute": 0,  "name": "Switzerland"},
-    "GMB_UK":          {"hour": 16, "minute": 0,  "name": "UK"},
-    "GMB_Ireland":     {"hour": 16, "minute": 15, "name": "Ireland"},
-    "GMB_USA":         {"hour": 21, "minute": 0,  "name": "USA"},
-    "GMB_Canada":      {"hour": 21, "minute": 30, "name": "Canada"}
+    "GMB_NewZealand":  {"hour": 1,  "minute": 30, "name": "New Zealand",  "lang": "EN"},
+    "GMB_Australia":   {"hour": 2,  "minute": 30, "name": "Australia",    "lang": "EN"},
+    "GMB_Singapore":   {"hour": 5,  "minute": 30, "name": "Singapore",    "lang": "EN"},
+    "GMB_UAE":         {"hour": 9,  "minute": 30, "name": "UAE",          "lang": "EN"},
+    "GMB_Ukraine":     {"hour": 11, "minute": 30, "name": "Ukraine",      "lang": "UA"},
+    "GMB_SouthAfrica": {"hour": 12, "minute": 0,  "name": "South Africa", "lang": "EN"},
+    "GMB_Germany":     {"hour": 12, "minute": 30, "name": "Germany",      "lang": "DE"},
+    "GMB_Netherlands": {"hour": 13, "minute": 0,  "name": "Netherlands",  "lang": "EN"},
+    "GMB_Switzerland": {"hour": 13, "minute": 30, "name": "Switzerland",  "lang": "EN"},
+    "GMB_France":      {"hour": 14, "minute": 0,  "name": "France",       "lang": "FR"},
+    "GMB_Sweden":      {"hour": 14, "minute": 30, "name": "Sweden",       "lang": "EN"},
+    "GMB_UK":          {"hour": 15, "minute": 0,  "name": "UK",           "lang": "EN"},
+    "GMB_Ireland":     {"hour": 15, "minute": 30, "name": "Ireland",      "lang": "EN"},
+    "GMB_Italy":       {"hour": 16, "minute": 0,  "name": "Italy",        "lang": "IT"},
+    "GMB_Spain":       {"hour": 16, "minute": 30, "name": "Spain",        "lang": "ES"},
+    "GMB_Brazil":      {"hour": 17, "minute": 0,  "name": "Brazil",       "lang": "PT"},
+    "GMB_USA":         {"hour": 18, "minute": 0,  "name": "USA",          "lang": "EN"},
+    "GMB_Canada":      {"hour": 18, "minute": 30, "name": "Canada",       "lang": "EN"}
 }
 
 ALIAS_MAP = {
@@ -61,20 +69,36 @@ ALIAS_MAP = {
     "AU": "GMB_Australia",
     "SG": "GMB_Singapore",
     "AE": "GMB_UAE",
+    "UA": "GMB_Ukraine",
     "ZA": "GMB_SouthAfrica",
+    "DE": "GMB_Germany",
+    "NL": "GMB_Netherlands",
     "CH": "GMB_Switzerland",
+    "FR": "GMB_France",
+    "SE": "GMB_Sweden",
     "UK": "GMB_UK",
     "IE": "GMB_Ireland",
+    "IT": "GMB_Italy",
+    "ES": "GMB_Spain",
+    "BR": "GMB_Brazil",
     "US": "GMB_USA",
     "CA": "GMB_Canada",
     "GMB_NEWZEALAND": "GMB_NewZealand",
     "GMB_AUSTRALIA": "GMB_Australia",
     "GMB_SINGAPORE": "GMB_Singapore",
     "GMB_UAE": "GMB_UAE",
+    "GMB_UKRAINE": "GMB_Ukraine",
     "GMB_SOUTHAFRICA": "GMB_SouthAfrica",
+    "GMB_GERMANY": "GMB_Germany",
+    "GMB_NETHERLANDS": "GMB_Netherlands",
     "GMB_SWITZERLAND": "GMB_Switzerland",
+    "GMB_FRANCE": "GMB_France",
+    "GMB_SWEDEN": "GMB_Sweden",
     "GMB_UK": "GMB_UK",
     "GMB_IRELAND": "GMB_Ireland",
+    "GMB_ITALY": "GMB_Italy",
+    "GMB_SPAIN": "GMB_Spain",
+    "GMB_BRAZIL": "GMB_Brazil",
     "GMB_USA": "GMB_USA",
     "GMB_CANADA": "GMB_Canada"
 }
@@ -112,38 +136,54 @@ def connect_send_channel(user, pwd, timeout=20):
         return server
 
 def resolve_auto_target(now_dt):
-    # Rule: Saturday (5) & Sunday (6) are paused for fresh cold sends
+    # Rule: Saturday (5) & Sunday (6) are paused; India strictly excluded
     if now_dt.weekday() in [5, 6]:
         return "WEEKEND_PAUSE"
 
     m = now_dt.hour * 60 + now_dt.minute
 
-    # 10-Country Relaxed Founder Desk Windows (IST, Mon-Fri)
-    if 180 <= m < 300:        # 03:00 AM - 04:59 AM IST
+    # 18-Country Staggered Windows (Mon-Fri IST, Owner Local Morning Peak 8:00-10:30 AM)
+    if 90 <= m < 150:         # 01:30 - 02:29 IST
         return "GMB_NewZealand"
-    elif 300 <= m < 480:      # 05:00 AM - 07:59 AM IST
+    elif 150 <= m < 330:      # 02:30 - 05:29 IST
         return "GMB_Australia"
-    elif 480 <= m < 720:      # 08:00 AM - 11:59 AM IST
+    elif 330 <= m < 570:      # 05:30 - 09:29 IST
         return "GMB_Singapore"
-    elif 720 <= m < 840:      # 12:00 PM - 01:59 PM IST
+    elif 570 <= m < 690:      # 09:30 - 11:29 IST
         return "GMB_UAE"
-    elif 840 <= m < 900:      # 02:00 PM - 02:59 PM IST
+    elif 690 <= m < 720:      # 11:30 - 11:59 IST
+        return "GMB_Ukraine"
+    elif 720 <= m < 750:      # 12:00 - 12:29 IST
         return "GMB_SouthAfrica"
-    elif 900 <= m < 960:      # 03:00 PM - 03:59 PM IST
+    elif 750 <= m < 780:      # 12:30 - 12:59 IST
+        return "GMB_Germany"
+    elif 780 <= m < 810:      # 13:00 - 13:29 IST
+        return "GMB_Netherlands"
+    elif 810 <= m < 840:      # 13:30 - 13:59 IST
         return "GMB_Switzerland"
-    elif 960 <= m < 975:      # 04:00 PM - 04:14 PM IST
+    elif 840 <= m < 870:      # 14:00 - 14:29 IST
+        return "GMB_France"
+    elif 870 <= m < 900:      # 14:30 - 14:59 IST
+        return "GMB_Sweden"
+    elif 900 <= m < 930:      # 15:00 - 15:29 IST
         return "GMB_UK"
-    elif 975 <= m < 1260:     # 04:15 PM - 08:59 PM IST
+    elif 930 <= m < 960:      # 15:30 - 15:59 IST
         return "GMB_Ireland"
-    elif 1260 <= m < 1290:    # 09:00 PM - 09:29 PM IST
+    elif 960 <= m < 990:      # 16:00 - 16:29 IST
+        return "GMB_Italy"
+    elif 990 <= m < 1020:     # 16:30 - 16:59 IST
+        return "GMB_Spain"
+    elif 1020 <= m < 1080:    # 17:00 - 17:59 IST
+        return "GMB_Brazil"
+    elif 1080 <= m < 1110:    # 18:00 - 18:29 IST
         return "GMB_USA"
-    elif 1290 <= m < 1440:    # 09:30 PM - 11:59 PM IST
+    elif 1110 <= m < 1440:    # 18:30 - 23:59 IST
         return "GMB_Canada"
     else:
         return "POLL_ONLY"
 
 def check_sent_count_today(shard_key):
-    """Checks Hostinger INBOX.Sent in read-only mode (50/day target per region)."""
+    """Checks Hostinger INBOX.Sent in read-only mode (30/day target per region, 540/day total)."""
     im = None
     try:
         im = connect_read_channel(DISPATCH_USER, DISPATCH_SECRET, timeout=15)
@@ -424,12 +464,176 @@ def clean_copy_text(txt):
     txt = re.sub(r'https?://\S+', '', txt).strip()
     return txt
 
-def format_message(lead):
+def localize_greeting(greeting, lang):
+    prefix_map = {
+        "DE": "Hallo",
+        "FR": "Bonjour",
+        "IT": "Ciao",
+        "ES": "Hola",
+        "PT": "Olá",
+        "UA": "Вітаю,"
+    }
+    if lang in prefix_map and greeting.startswith("Hi "):
+        rest = greeting[3:].strip()
+        if lang == "UA":
+            return f"Вітаю, {rest}"
+        return f"{prefix_map[lang]} {rest}"
+    return greeting
+
+NATIVE_COPY = {
+    "DE": {
+        "bridge": "Happy to continue in English or German.",
+        "shopify": {
+            "subj": "kurzer Gedanke zum Online-Shop von {brand}",
+            "obs_hook": "ich habe mir den Shopify-Shop von {brand} mobil angesehen und einen klaren Optimierungspunkt entdeckt: {hook}.",
+            "obs_def": "ich habe mir den Online-Shop von {brand} mobil angesehen und gesehen, dass einige UX- und Ladezeit-Details im Produktbereich Conversion und Warenkorbwert bremsen.",
+            "pitch": "Hätten Sie Interesse an einem kurzen 2-Minuten-Loom-Audit zu den mobilen Abbruchpunkten oder einem kompakten CRO-Sprint für mehr Warenkorbwert?",
+            "cta": "Antworten Sie einfach kurz mit „Audit“, dann sende ich Ihnen das Video gerne zu."
+        },
+        "migration": {
+            "subj": "kurze Idee zum mobilen Checkout von {brand}",
+            "obs_hook": "ich habe mir die Website von {brand} mobil angeschaut und dabei folgendes bemerkt: {hook}.",
+            "obs_def": "ich habe mir die Website von {brand} mobil angeschaut und gesehen, dass Ladezeit und Checkout auf dem aktuellen WordPress/Wix-System Kunden kosten.",
+            "pitch": "Marken in Ihrem Bereich erzielen nach einem sauberen Wechsel zu Shopify deutlich schnellere Checkouts und höhere Bestellwerte. Wir übernehmen die komplette Migration ohne Ausfallzeit oder SEO-Verlust.",
+            "cta": "Soll ich Ihnen eine kurze 2-Minuten-Übersicht senden, wie so ein Wechsel für {brand} aussehen würde?"
+        },
+        "tweaks": {
+            "subj": "kurze Optimierung für {brand} (mobil)",
+            "obs_hook": "ich habe die mobile Ansicht von {brand} geprüft und einen schnellen Hebel gefunden: {hook}.",
+            "obs_def": "ich habe die mobile Ansicht von {brand} geprüft und zwei Punkte zu Speed und Layout gesehen, die aktuell Anfragen kosten.",
+            "pitch": "Falls Sie auf Ihrer bestehenden Plattform bleiben möchten, bieten wir ein schnelles Festpreis-Paket an, um Mobile Speed und Conversion in wenigen Tagen direkt zu verbessern.",
+            "cta": "Darf ich Ihnen dazu kurz eine 2-Minuten-Einschätzung für {brand} schicken?"
+        }
+    },
+    "FR": {
+        "bridge": "Happy to continue in English or French.",
+        "shopify": {
+            "subj": "idée rapide pour la boutique de {brand}",
+            "obs_hook": "j'ai consulté la boutique Shopify de {brand} sur mobile et j'ai remarqué un point clair à optimiser : {hook}.",
+            "obs_def": "j'ai consulté la boutique en ligne de {brand} sur mobile et remarqué quelques freins UX et de vitesse qui limitent la conversion et le panier moyen.",
+            "pitch": "Seriez-vous ouvert à un audit vidéo Loom de 2 minutes montrant où les visiteurs mobiles décrochent, ou à un sprint CRO pour augmenter le panier moyen ?",
+            "cta": "Répondez simplement « audit » et je vous l'envoie sans engagement."
+        },
+        "migration": {
+            "subj": "note rapide sur le checkout mobile de {brand}",
+            "obs_hook": "j'ai testé le site de {brand} sur mobile et constaté ce point : {hook}.",
+            "obs_def": "j'ai testé le site de {brand} sur mobile et remarqué des frictions de vitesse et de paiement sur votre base WordPress/Wix actuelle.",
+            "pitch": "Les marques de votre secteur obtiennent un tunnel d'achat plus fluide et un panier moyen plus élevé en passant sur Shopify. Nous gérons la migration complète sans coupure ni perte SEO.",
+            "cta": "Souhaitez-vous que je vous envoie un aperçu rapide de 2 minutes pour {brand} ?"
+        },
+        "tweaks": {
+            "subj": "optimisation mobile rapide pour {brand}",
+            "obs_hook": "j'ai parcouru le site mobile de {brand} et repéré un point rapide à corriger : {hook}.",
+            "obs_def": "j'ai parcouru le site mobile de {brand} et noté quelques points de vitesse et d'ergonomie qui freinent vos demandes clients.",
+            "pitch": "Si vous souhaitez rester sur votre plateforme actuelle, nous proposons un forfait d'optimisation rapide à prix fixe pour corriger ces points en quelques jours sans refonte complète.",
+            "cta": "Puis-je vous envoyer un résumé en 2 minutes pour {brand} ?"
+        }
+    },
+    "IT": {
+        "bridge": "Happy to continue in English or Italian.",
+        "shopify": {
+            "subj": "idea veloce per lo store di {brand}",
+            "obs_hook": "ho visitato lo store Shopify di {brand} da mobile e ho notato un chiaro margine di miglioramento: {hook}.",
+            "obs_def": "ho visitato lo store di {brand} da mobile e ho visto alcuni dettagli di UX e velocità che frenano conversioni e valore medio dell'ordine.",
+            "pitch": "Le farebbe piacere ricevere un breve audit video Loom di 2 minuti sui punti di attrito mobile o valutare un mini-sprint CRO per aumentare le vendite?",
+            "cta": "Mi risponda semplicemente con «audit» e glielo invio volentieri."
+        },
+        "migration": {
+            "subj": "nota rapida sul checkout mobile di {brand}",
+            "obs_hook": "ho controllato il sito mobile di {brand} e ho notato questo aspetto: {hook}.",
+            "obs_def": "ho controllato il sito mobile di {brand} e ho notato rallentamenti e attriti nel checkout sull'attuale piattaforma WordPress/Wix.",
+            "pitch": "I brand del vostro settore ottengono checkout molto più rapidi e scontrini medi più alti passando a Shopify. Gestiamo l'intera migrazione a zero downtime e senza perdere posizionamento SEO.",
+            "cta": "Posso inviarle una breve panoramica di 2 minuti su come funzionerebbe per {brand}?"
+        },
+        "tweaks": {
+            "subj": "ottimizzazione mobile rapida per {brand}",
+            "obs_hook": "ho visto la versione mobile di {brand} e ho trovato un intervento veloce utile: {hook}.",
+            "obs_def": "ho visto la versione mobile di {brand} e ho notato un paio di aspetti di velocità e layout che riducono i contatti.",
+            "pitch": "Se preferite restare sulla vostra piattaforma attuale, offriamo un pacchetto rapido a prezzo fisso per sistemare velocità e conversione in pochi giorni senza rifare tutto il sito.",
+            "cta": "Le va se le mando i dettagli in 2 minuti per {brand}?"
+        }
+    },
+    "ES": {
+        "bridge": "Happy to continue in English or Spanish.",
+        "shopify": {
+            "subj": "idea rápida para la tienda de {brand}",
+            "obs_hook": "revisé la tienda Shopify de {brand} en móvil y noté un punto claro de mejora: {hook}.",
+            "obs_def": "revisé la tienda online de {brand} en móvil y vi detalles de velocidad y experiencia de usuario que frenan la conversión y el ticket medio.",
+            "pitch": "¿Te interesaría ver un breve Loom de 2 minutos mostrando dónde se pierden visitas móviles o un sprint inicial de CRO para subir el valor del carrito?",
+            "cta": "Solo responde «auditoría» y te lo envío enseguida."
+        },
+        "migration": {
+            "subj": "nota rápida sobre el checkout móvil de {brand}",
+            "obs_hook": "probé la web móvil de {brand} y noté esto en su configuración actual: {hook}.",
+            "obs_def": "probé la web móvil de {brand} y noté fricción en la velocidad de carga y el checkout sobre WordPress/Wix.",
+            "pitch": "Las marcas de su sector logran un pago mucho más ágil y mayor ticket promedio al migrar a Shopify. Nos encargamos de toda la migración sin caídas ni pérdida de SEO.",
+            "cta": "¿Te gustaría que te envíe un resumen de 2 minutos de cómo se vería esa transición para {brand}?"
+        },
+        "tweaks": {
+            "subj": "mejora rápida de velocidad móvil para {brand}",
+            "obs_hook": "vi el sitio móvil de {brand} y detecté una mejora rápida clave: {hook}.",
+            "obs_def": "vi el sitio móvil de {brand} y noté algunos ajustes de velocidad y diseño que están costando consultas.",
+            "pitch": "Si prefieren mantener su plataforma actual, ofrecemos un paquete rápido a precio cerrado para optimizar velocidad móvil y conversión en pocos días sin rehacer la web.",
+            "cta": "¿Te envío el desglose breve de 2 minutos para {brand}?"
+        }
+    },
+    "PT": {
+        "bridge": "Happy to continue in English or Portuguese.",
+        "shopify": {
+            "subj": "ideia rápida para a loja da {brand}",
+            "obs_hook": "analisei a loja Shopify da {brand} no celular e notei um ponto direto de melhoria: {hook}.",
+            "obs_def": "analisei a loja online da {brand} no celular e vi alguns pontos de velocidade e UX que seguram a conversão e o ticket médio.",
+            "pitch": "Teria abertura para receber um vídeo Loom rápido de 2 minutos mostrando onde os visitantes mobile saem ou um sprint inicial de CRO para aumentar o valor do carrinho?",
+            "cta": "Basta responder com «auditoria» que eu envio por aqui."
+        },
+        "migration": {
+            "subj": "nota rápida sobre o checkout mobile da {brand}",
+            "obs_hook": "testei o site da {brand} no celular e notei este ponto na base atual: {hook}.",
+            "obs_def": "testei o site da {brand} no celular e percebi lentidão e atrito no checkout na estrutura atual em WordPress/Wix.",
+            "pitch": "Marcas do seu segmento ganham checkout mais rápido e ticket médio maior ao migrar para Shopify. Fazemos toda a migração sem tirar o site do ar e preservando o SEO.",
+            "cta": "Posso enviar um resumo de 2 minutos de como ficaria essa transição para a {brand}?"
+        },
+        "tweaks": {
+            "subj": "ajuste rápido de performance mobile para {brand}",
+            "obs_hook": "olhei a versão mobile da {brand} e vi uma correção rápida importante: {hook}.",
+            "obs_def": "olhei a versão mobile da {brand} e identifiquei ajustes de velocidade e layout que reduzem os pedidos de orçamento.",
+            "pitch": "Se preferirem continuar na plataforma atual, temos um pacote rápido com preço fixo para resolver velocidade mobile e conversão em poucos dias sem refazer tudo.",
+            "cta": "Posso te enviar os detalhes em 2 minutos para a {brand}?"
+        }
+    },
+    "UA": {
+        "bridge": "Happy to continue in English or Ukrainian.",
+        "shopify": {
+            "subj": "коротка ідея для магазину {brand}",
+            "obs_hook": "переглянув мобільну версію Shopify-магазину {brand} і помітив конкретну точку росту: {hook}.",
+            "obs_def": "переглянув мобільну версію онлайн-магазину {brand} і помітив кілька деталей зі швидкістю та UX, які стримують конверсію та середній чек.",
+            "pitch": "Чи було б вам корисно отримати короткий 2-хвилинний Loom-аудит, де саме губляться мобільні покупці, або обговорити короткий CRO-спринт для росту замовлень?",
+            "cta": "Просто відповідайте «аудит», і я надішлю огляд."
+        },
+        "migration": {
+            "subj": "коротка нотатка щодо мобільного чекауту {brand}",
+            "obs_hook": "перевірив сайт {brand} на смартфоні та звернув увагу на таку деталь: {hook}.",
+            "obs_def": "перевірив сайт {brand} на смартфоні та помітив затримки швидкості й оформлення замовлення на поточній базі WordPress/Wix.",
+            "pitch": "Бренди у вашій ніші отримують швидший чекаут і вищий середній чек після переходу на Shopify. Ми беремо на себе повну міграцію без простоїв і втрати SEO.",
+            "cta": "Надіслати вам короткий 2-хвилинний план переходу саме для {brand}?"
+        },
+        "tweaks": {
+            "subj": "швидке прискорення мобільної версії {brand}",
+            "obs_hook": "переглянув мобільну версію {brand} і побачив швидку можливість покращення: {hook}.",
+            "obs_def": "переглянув мобільну версію {brand} і помітив кілька технічних моментів зі швидкістю та версткою, через які втрачаються заявки.",
+            "pitch": "Якщо хочете залишитися на поточній платформі, маємо швидкий фіксований пакет покращень, щоб прискорити сайт і підвищити конверсію за кілька днів без повної переробки.",
+            "cta": "Надіслати короткий 2-хвилинний розбір для {brand}?"
+        }
+    }
+}
+
+def format_message(lead, shard_key=""):
     brand = lead["brand"]
     contact_raw = lead.get("contact_raw") or lead.get("contact", "")
     details_raw = lead.get("details_raw") or lead.get("details", "")
 
-    greeting = parse_greeting(contact_raw, brand)
+    lang = REGION_MAP.get(shard_key, {}).get("lang", "EN")
+    greeting = localize_greeting(parse_greeting(contact_raw, brand), lang)
     full_loc, city, suburb = clean_location(re.search(r'Location:\s*([^\n\r]+)', details_raw, re.I).group(1) if re.search(r'Location:\s*([^\n\r]+)', details_raw, re.I) else "")
     cat_raw = re.search(r'Category:\s*([^\n\r]+)', details_raw, re.I).group(1).strip() if re.search(r'Category:\s*([^\n\r]+)', details_raw, re.I) else "business"
     niche_phrase = clean_niche(cat_raw, city)
@@ -443,9 +647,6 @@ def format_message(lead):
     hook_m = re.search(r'Hook:\s*([^\n\r]+)', details_raw, re.I)
     hook_raw = clean_copy_text(hook_m.group(1).strip()) if hook_m else ""
     hook_clause = hook_raw.rstrip(".") if hook_raw else ""
-    is_imperative_hook = bool(re.match(r'^(remove|fix|replace|add|reduce|clean|optimize|streamline|move|simplify|speed|improve|update|upgrade)\b', hook_clause, re.I))
-    if hook_clause and len(hook_clause) > 1 and hook_clause[0].isupper() and not hook_clause.startswith(("Shopify", "WordPress", "Wix", "PDP", "LCP")):
-        hook_clause = hook_clause[0].lower() + hook_clause[1:]
 
     d_low = details_raw.lower()
     c_low = cat_raw.lower()
@@ -454,6 +655,36 @@ def format_message(lead):
     is_migration = bool(re.search(r'\bmigration\b|\breplatform', c_low) or re.search(r'\bmigration\b|\breplatform', o_low) or re.search(r'wordpress/wix migration|shopify migration|\breplatform', d_low))
     is_tweaks = bool(re.search(r'\btweaks?\b|\bwordpress\b|\bwix\b|\bsquarespace\b|\bwoocommerce\b', c_low) or re.search(r'\btweaks?\b', o_low)) and not is_migration
     is_shopify = bool(re.search(r'\bshopify\b|cro redesign', c_low) or "shopify d2c" in d_low or "cro redesign" in o_low) and not is_migration and not is_tweaks
+
+    # Route 6 Native-First + EN Bridge Markets (DE, FR, IT, ES, PT, UA)
+    if lang in NATIVE_COPY:
+        seg_key = "shopify" if is_shopify else ("migration" if is_migration else "tweaks")
+        tpl = NATIVE_COPY[lang][seg_key]
+        subject = tpl["subj"].format(brand=brand)
+        obs = tpl["obs_hook"].format(brand=brand, hook=hook_clause) if hook_clause else tpl["obs_def"].format(brand=brand)
+        cta_line = tpl["cta"].format(brand=brand)
+        bridge_line = NATIVE_COPY[lang]["bridge"]
+
+        body_paras = f"""{greeting}
+
+{obs}
+
+{tpl["pitch"]}
+
+{cta_line} {bridge_line}"""
+
+        sig_specialty = "Shopify Development | Migration | Store Speed & SEO" if (is_shopify or is_migration) else "Web Engineering | Speed, CRO & SEO"
+        signature = f"""Warm regards,
+Sujay S.
+Head of Growth, LW Era
+{sig_specialty}
+lwera.com | sujay@lwera.com"""
+        return subject, f"{body_paras}\n\n{signature}"
+
+    # 12 Pure English Markets
+    is_imperative_hook = bool(re.match(r'^(remove|fix|replace|add|reduce|clean|optimize|streamline|move|simplify|speed|improve|update|upgrade)\b', hook_clause, re.I))
+    if hook_clause and len(hook_clause) > 1 and hook_clause[0].isupper() and not hook_clause.startswith(("Shopify", "WordPress", "Wix", "PDP", "LCP")):
+        hook_clause = hook_clause[0].lower() + hook_clause[1:]
 
     def build_obs(prefix_noun, prefix_imp, fallback):
         if not hook_clause:
@@ -638,7 +869,7 @@ def emit_status_event(subject, html_content):
     except Exception as e:
         print(f"[STATUS WARNING] Report dispatch failed: {e}", flush=True)
 
-def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
+def execute_shard_cycle(shard_key, limit=30, enforce_daily_lock=False):
     reg_info = REGION_MAP.get(shard_key, {})
     reg_name = reg_info.get("name", shard_key)
 
@@ -674,7 +905,7 @@ def execute_shard_cycle(shard_key, limit=50, enforce_daily_lock=False):
             skipped_total += 1
             continue
 
-        subj, body = format_message(item)
+        subj, body = format_message(item, shard_key)
         print(f"[PROCESS] Row {r_idx} | Destination: {email_addr} | Subj: {subj} ({len(body.split())}w)", flush=True)
 
         try:
@@ -929,11 +1160,11 @@ if __name__ == "__main__":
         poll_incoming_events()
     elif target in ["BACKLOG_ALL", "ALL_QUEUES"]:
         for t in list(REGION_MAP.keys()):
-            execute_shard_cycle(t, limit=50, enforce_daily_lock=False)
-            time.sleep(10)
+            execute_shard_cycle(t, limit=30, enforce_daily_lock=False)
+            time.sleep(5)
         poll_incoming_events()
     elif target in REGION_MAP:
-        execute_shard_cycle(target, limit=50, enforce_daily_lock=True)
+        execute_shard_cycle(target, limit=30, enforce_daily_lock=True)
         poll_incoming_events()
     else:
         print(f"[UNKNOWN TARGET] {target}. Defaulting to event polling.", flush=True)
