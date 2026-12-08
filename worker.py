@@ -489,7 +489,7 @@ NATIVE_COPY = {
             "cta": "Antworten Sie einfach kurz mit „Audit“, dann sende ich Ihnen das Video gerne zu."
         },
         "migration": {
-            "subj": "kleiner Hinweis zu {brand}",
+            "subj": "Umzug von {brand} zu Shopify",
             "obs_hook": "ich habe mir die Website von {brand} mobil angeschaut und dabei folgendes bemerkt: {hook}.",
             "obs_def": "ich habe mir die Website von {brand} mobil angeschaut und gesehen, dass Ladezeit und Checkout auf dem aktuellen WordPress/Wix-System Kunden kosten.",
             "pitch": "Marken in Ihrem Bereich erzielen nach einem sauberen Wechsel zu Shopify deutlich schnellere Checkouts und höhere Bestellwerte. Wir übernehmen die komplette Migration ohne Ausfallzeit oder SEO-Verlust.",
@@ -513,7 +513,7 @@ NATIVE_COPY = {
             "cta": "Répondez simplement « audit » et je vous l'envoie sans engagement."
         },
         "migration": {
-            "subj": "petite note pour {brand}",
+            "subj": "passer la boutique {brand} sur Shopify",
             "obs_hook": "j'ai testé le site de {brand} sur mobile et constaté ce point : {hook}.",
             "obs_def": "j'ai testé le site de {brand} sur mobile et remarqué des frictions de vitesse et de paiement sur votre base WordPress/Wix actuelle.",
             "pitch": "Les marques de votre secteur obtiennent un tunnel d'achat plus fluide et un panier moyen plus élevé en passant sur Shopify. Nous gérons la migration complète sans coupure ni perte SEO.",
@@ -537,7 +537,7 @@ NATIVE_COPY = {
             "cta": "Mi risponda semplicemente con «audit» e glielo invio volentieri."
         },
         "migration": {
-            "subj": "piccola nota per {brand}",
+            "subj": "passare lo store {brand} a Shopify",
             "obs_hook": "ho controllato il sito mobile di {brand} e ho notato questo aspetto: {hook}.",
             "obs_def": "ho controllato il sito mobile di {brand} e ho notato rallentamenti e attriti nel checkout sull'attuale piattaforma WordPress/Wix.",
             "pitch": "I brand del vostro settore ottengono checkout molto più rapidi e scontrini medi più alti passando a Shopify. Gestiamo l'intera migrazione a zero downtime e senza perdere posizionamento SEO.",
@@ -561,7 +561,7 @@ NATIVE_COPY = {
             "cta": "Solo responde «auditoría» y te lo envío enseguida."
         },
         "migration": {
-            "subj": "pequeña nota para {brand}",
+            "subj": "pasar la tienda {brand} a Shopify",
             "obs_hook": "probé la web móvil de {brand} y noté esto en su configuración actual: {hook}.",
             "obs_def": "probé la web móvil de {brand} y noté fricción en la velocidad de carga y el checkout sobre WordPress/Wix.",
             "pitch": "Las marcas de su sector logran un pago mucho más ágil y mayor ticket promedio al migrar a Shopify. Nos encargamos de toda la migración sin caídas ni pérdida de SEO.",
@@ -585,7 +585,7 @@ NATIVE_COPY = {
             "cta": "Basta responder com «auditoria» que eu envio por aqui."
         },
         "migration": {
-            "subj": "pequena nota para a {brand}",
+            "subj": "migrar a loja da {brand} para a Shopify",
             "obs_hook": "testei o site da {brand} no celular e notei este ponto na base atual: {hook}.",
             "obs_def": "testei o site da {brand} no celular e percebi lentidão e atrito no checkout na estrutura atual em WordPress/Wix.",
             "pitch": "Marcas do seu segmento ganham checkout mais rápido e ticket médio maior ao migrar para Shopify. Fazemos toda a migração sem tirar o site do ar e preservando o SEO.",
@@ -609,7 +609,7 @@ NATIVE_COPY = {
             "cta": "Просто відповідайте «аудит», і я надішлю огляд."
         },
         "migration": {
-            "subj": "невелика нотатка для {brand}",
+            "subj": "перенесення магазину {brand} на Shopify",
             "obs_hook": "перевірив сайт {brand} на смартфоні та звернув увагу на таку деталь: {hook}.",
             "obs_def": "перевірив сайт {brand} на смартфоні та помітив затримки швидкості й оформлення замовлення на поточній базі WordPress/Wix.",
             "pitch": "Бренди у вашій ніші отримують швидший чекаут і вищий середній чек після переходу на Shopify. Ми беремо на себе повну міграцію без простоїв і втрати SEO.",
@@ -713,7 +713,7 @@ Shopify Development | Migration | Store Speed & SEO
 lwera.com | sujay@lwera.com"""
 
     elif is_migration:
-        subject = f"your {brand} storefront"
+        subject = f"moving {brand}'s store to Shopify"
         obs = build_obs(
             f"I checked {brand} on mobile and noticed",
             f"I checked {brand} on mobile and spotted one clear opportunity",
