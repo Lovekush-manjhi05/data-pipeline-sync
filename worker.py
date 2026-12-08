@@ -257,7 +257,6 @@ def daily_shard_status(shard_key, mode="check"):
         return True
     today_ist = datetime.now(TZ_OFFSET).strftime("%Y-%m-%d")
     payload = json.dumps({
-        "sheet": "Mails Sent - Reply",
         "action": "daily_shard_lock",
         "mode": mode,
         "tab": shard_key,
@@ -282,7 +281,6 @@ def consume_dispatch_target():
     if not CRM_ENDPOINT_URI:
         return ""
     payload = json.dumps({
-        "sheet": "Mails Sent - Reply",
         "action": "consume_dispatch_target"
     }).encode("utf-8")
     req = urllib.request.Request(
