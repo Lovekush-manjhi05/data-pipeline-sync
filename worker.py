@@ -482,21 +482,21 @@ NATIVE_COPY = {
     "DE": {
         "bridge": "Happy to continue in English or German.",
         "shopify": {
-            "subj": "kurzer Gedanke zum Online-Shop von {brand}",
+            "subj": "heute auf {brand} geschaut",
             "obs_hook": "ich habe mir den Shopify-Shop von {brand} mobil angesehen und einen klaren Optimierungspunkt entdeckt: {hook}.",
             "obs_def": "ich habe mir den Online-Shop von {brand} mobil angesehen und gesehen, dass einige UX- und Ladezeit-Details im Produktbereich Conversion und Warenkorbwert bremsen.",
             "pitch": "Hätten Sie Interesse an einem kurzen 2-Minuten-Loom-Audit zu den mobilen Abbruchpunkten oder einem kompakten CRO-Sprint für mehr Warenkorbwert?",
             "cta": "Antworten Sie einfach kurz mit „Audit“, dann sende ich Ihnen das Video gerne zu."
         },
         "migration": {
-            "subj": "kurze Idee zum mobilen Checkout von {brand}",
+            "subj": "kleiner Hinweis zu {brand}",
             "obs_hook": "ich habe mir die Website von {brand} mobil angeschaut und dabei folgendes bemerkt: {hook}.",
             "obs_def": "ich habe mir die Website von {brand} mobil angeschaut und gesehen, dass Ladezeit und Checkout auf dem aktuellen WordPress/Wix-System Kunden kosten.",
             "pitch": "Marken in Ihrem Bereich erzielen nach einem sauberen Wechsel zu Shopify deutlich schnellere Checkouts und höhere Bestellwerte. Wir übernehmen die komplette Migration ohne Ausfallzeit oder SEO-Verlust.",
             "cta": "Soll ich Ihnen eine kurze 2-Minuten-Übersicht senden, wie so ein Wechsel für {brand} aussehen würde?"
         },
         "tweaks": {
-            "subj": "kurze Optimierung für {brand} (mobil)",
+            "subj": "kleiner Hinweis zu {brand}",
             "obs_hook": "ich habe die mobile Ansicht von {brand} geprüft und einen schnellen Hebel gefunden: {hook}.",
             "obs_def": "ich habe die mobile Ansicht von {brand} geprüft und zwei Punkte zu Speed und Layout gesehen, die aktuell Anfragen kosten.",
             "pitch": "Falls Sie auf Ihrer bestehenden Plattform bleiben möchten, bieten wir ein schnelles Festpreis-Paket an, um Mobile Speed und Conversion in wenigen Tagen direkt zu verbessern.",
@@ -506,21 +506,21 @@ NATIVE_COPY = {
     "FR": {
         "bridge": "Happy to continue in English or French.",
         "shopify": {
-            "subj": "idée rapide pour la boutique de {brand}",
+            "subj": "visite sur {brand} aujourd'hui",
             "obs_hook": "j'ai consulté la boutique Shopify de {brand} sur mobile et j'ai remarqué un point clair à optimiser : {hook}.",
             "obs_def": "j'ai consulté la boutique en ligne de {brand} sur mobile et remarqué quelques freins UX et de vitesse qui limitent la conversion et le panier moyen.",
             "pitch": "Seriez-vous ouvert à un audit vidéo Loom de 2 minutes montrant où les visiteurs mobiles décrochent, ou à un sprint CRO pour augmenter le panier moyen ?",
             "cta": "Répondez simplement « audit » et je vous l'envoie sans engagement."
         },
         "migration": {
-            "subj": "note rapide sur le checkout mobile de {brand}",
+            "subj": "petite note pour {brand}",
             "obs_hook": "j'ai testé le site de {brand} sur mobile et constaté ce point : {hook}.",
             "obs_def": "j'ai testé le site de {brand} sur mobile et remarqué des frictions de vitesse et de paiement sur votre base WordPress/Wix actuelle.",
             "pitch": "Les marques de votre secteur obtiennent un tunnel d'achat plus fluide et un panier moyen plus élevé en passant sur Shopify. Nous gérons la migration complète sans coupure ni perte SEO.",
             "cta": "Souhaitez-vous que je vous envoie un aperçu rapide de 2 minutes pour {brand} ?"
         },
         "tweaks": {
-            "subj": "optimisation mobile rapide pour {brand}",
+            "subj": "petite note pour {brand}",
             "obs_hook": "j'ai parcouru le site mobile de {brand} et repéré un point rapide à corriger : {hook}.",
             "obs_def": "j'ai parcouru le site mobile de {brand} et noté quelques points de vitesse et d'ergonomie qui freinent vos demandes clients.",
             "pitch": "Si vous souhaitez rester sur votre plateforme actuelle, nous proposons un forfait d'optimisation rapide à prix fixe pour corriger ces points en quelques jours sans refonte complète.",
@@ -530,21 +530,21 @@ NATIVE_COPY = {
     "IT": {
         "bridge": "Happy to continue in English or Italian.",
         "shopify": {
-            "subj": "idea veloce per lo store di {brand}",
+            "subj": "vista su {brand} oggi",
             "obs_hook": "ho visitato lo store Shopify di {brand} da mobile e ho notato un chiaro margine di miglioramento: {hook}.",
             "obs_def": "ho visitato lo store di {brand} da mobile e ho visto alcuni dettagli di UX e velocità che frenano conversioni e valore medio dell'ordine.",
             "pitch": "Le farebbe piacere ricevere un breve audit video Loom di 2 minuti sui punti di attrito mobile o valutare un mini-sprint CRO per aumentare le vendite?",
             "cta": "Mi risponda semplicemente con «audit» e glielo invio volentieri."
         },
         "migration": {
-            "subj": "nota rapida sul checkout mobile di {brand}",
+            "subj": "piccola nota per {brand}",
             "obs_hook": "ho controllato il sito mobile di {brand} e ho notato questo aspetto: {hook}.",
             "obs_def": "ho controllato il sito mobile di {brand} e ho notato rallentamenti e attriti nel checkout sull'attuale piattaforma WordPress/Wix.",
             "pitch": "I brand del vostro settore ottengono checkout molto più rapidi e scontrini medi più alti passando a Shopify. Gestiamo l'intera migrazione a zero downtime e senza perdere posizionamento SEO.",
             "cta": "Posso inviarle una breve panoramica di 2 minuti su come funzionerebbe per {brand}?"
         },
         "tweaks": {
-            "subj": "ottimizzazione mobile rapida per {brand}",
+            "subj": "piccola nota per {brand}",
             "obs_hook": "ho visto la versione mobile di {brand} e ho trovato un intervento veloce utile: {hook}.",
             "obs_def": "ho visto la versione mobile di {brand} e ho notato un paio di aspetti di velocità e layout che riducono i contatti.",
             "pitch": "Se preferite restare sulla vostra piattaforma attuale, offriamo un pacchetto rapido a prezzo fisso per sistemare velocità e conversione in pochi giorni senza rifare tutto il sito.",
@@ -554,21 +554,21 @@ NATIVE_COPY = {
     "ES": {
         "bridge": "Happy to continue in English or Spanish.",
         "shopify": {
-            "subj": "idea rápida para la tienda de {brand}",
+            "subj": "visitando {brand} hoy",
             "obs_hook": "revisé la tienda Shopify de {brand} en móvil y noté un punto claro de mejora: {hook}.",
             "obs_def": "revisé la tienda online de {brand} en móvil y vi detalles de velocidad y experiencia de usuario que frenan la conversión y el ticket medio.",
             "pitch": "¿Te interesaría ver un breve Loom de 2 minutos mostrando dónde se pierden visitas móviles o un sprint inicial de CRO para subir el valor del carrito?",
             "cta": "Solo responde «auditoría» y te lo envío enseguida."
         },
         "migration": {
-            "subj": "nota rápida sobre el checkout móvil de {brand}",
+            "subj": "pequeña nota para {brand}",
             "obs_hook": "probé la web móvil de {brand} y noté esto en su configuración actual: {hook}.",
             "obs_def": "probé la web móvil de {brand} y noté fricción en la velocidad de carga y el checkout sobre WordPress/Wix.",
             "pitch": "Las marcas de su sector logran un pago mucho más ágil y mayor ticket promedio al migrar a Shopify. Nos encargamos de toda la migración sin caídas ni pérdida de SEO.",
             "cta": "¿Te gustaría que te envíe un resumen de 2 minutos de cómo se vería esa transición para {brand}?"
         },
         "tweaks": {
-            "subj": "mejora rápida de velocidad móvil para {brand}",
+            "subj": "pequeña nota para {brand}",
             "obs_hook": "vi el sitio móvil de {brand} y detecté una mejora rápida clave: {hook}.",
             "obs_def": "vi el sitio móvil de {brand} y noté algunos ajustes de velocidad y diseño que están costando consultas.",
             "pitch": "Si prefieren mantener su plataforma actual, ofrecemos un paquete rápido a precio cerrado para optimizar velocidad móvil y conversión en pocos días sin rehacer la web.",
@@ -578,21 +578,21 @@ NATIVE_COPY = {
     "PT": {
         "bridge": "Happy to continue in English or Portuguese.",
         "shopify": {
-            "subj": "ideia rápida para a loja da {brand}",
+            "subj": "navegando na {brand} hoje",
             "obs_hook": "analisei a loja Shopify da {brand} no celular e notei um ponto direto de melhoria: {hook}.",
             "obs_def": "analisei a loja online da {brand} no celular e vi alguns pontos de velocidade e UX que seguram a conversão e o ticket médio.",
             "pitch": "Teria abertura para receber um vídeo Loom rápido de 2 minutos mostrando onde os visitantes mobile saem ou um sprint inicial de CRO para aumentar o valor do carrinho?",
             "cta": "Basta responder com «auditoria» que eu envio por aqui."
         },
         "migration": {
-            "subj": "nota rápida sobre o checkout mobile da {brand}",
+            "subj": "pequena nota para a {brand}",
             "obs_hook": "testei o site da {brand} no celular e notei este ponto na base atual: {hook}.",
             "obs_def": "testei o site da {brand} no celular e percebi lentidão e atrito no checkout na estrutura atual em WordPress/Wix.",
             "pitch": "Marcas do seu segmento ganham checkout mais rápido e ticket médio maior ao migrar para Shopify. Fazemos toda a migração sem tirar o site do ar e preservando o SEO.",
             "cta": "Posso enviar um resumo de 2 minutos de como ficaria essa transição para a {brand}?"
         },
         "tweaks": {
-            "subj": "ajuste rápido de performance mobile para {brand}",
+            "subj": "pequena nota para a {brand}",
             "obs_hook": "olhei a versão mobile da {brand} e vi uma correção rápida importante: {hook}.",
             "obs_def": "olhei a versão mobile da {brand} e identifiquei ajustes de velocidade e layout que reduzem os pedidos de orçamento.",
             "pitch": "Se preferirem continuar na plataforma atual, temos um pacote rápido com preço fixo para resolver velocidade mobile e conversão em poucos dias sem refazer tudo.",
@@ -602,21 +602,21 @@ NATIVE_COPY = {
     "UA": {
         "bridge": "Happy to continue in English or Ukrainian.",
         "shopify": {
-            "subj": "коротка ідея для магазину {brand}",
+            "subj": "сьогодні на сайті {brand}",
             "obs_hook": "переглянув мобільну версію Shopify-магазину {brand} і помітив конкретну точку росту: {hook}.",
             "obs_def": "переглянув мобільну версію онлайн-магазину {brand} і помітив кілька деталей зі швидкістю та UX, які стримують конверсію та середній чек.",
             "pitch": "Чи було б вам корисно отримати короткий 2-хвилинний Loom-аудит, де саме губляться мобільні покупці, або обговорити короткий CRO-спринт для росту замовлень?",
             "cta": "Просто відповідайте «аудит», і я надішлю огляд."
         },
         "migration": {
-            "subj": "коротка нотатка щодо мобільного чекауту {brand}",
+            "subj": "невелика нотатка для {brand}",
             "obs_hook": "перевірив сайт {brand} на смартфоні та звернув увагу на таку деталь: {hook}.",
             "obs_def": "перевірив сайт {brand} на смартфоні та помітив затримки швидкості й оформлення замовлення на поточній базі WordPress/Wix.",
             "pitch": "Бренди у вашій ніші отримують швидший чекаут і вищий середній чек після переходу на Shopify. Ми беремо на себе повну міграцію без простоїв і втрати SEO.",
             "cta": "Надіслати вам короткий 2-хвилинний план переходу саме для {brand}?"
         },
         "tweaks": {
-            "subj": "швидке прискорення мобільної версії {brand}",
+            "subj": "невелика нотатка для {brand}",
             "obs_hook": "переглянув мобільну версію {brand} і побачив швидку можливість покращення: {hook}.",
             "obs_def": "переглянув мобільну версію {brand} і помітив кілька технічних моментів зі швидкістю та версткою, через які втрачаються заявки.",
             "pitch": "Якщо хочете залишитися на поточній платформі, маємо швидкий фіксований пакет покращень, щоб прискорити сайт і підвищити конверсію за кілька днів без повної переробки.",
@@ -692,7 +692,7 @@ lwera.com | sujay@lwera.com"""
         return f"{prefix_noun} {hook_clause}."
 
     if is_shopify:
-        subject = f"quick thought on {brand}'s online store"
+        subject = f"browsing {brand} today"
         obs = build_obs(
             f"I was looking through {brand}'s Shopify store on mobile and noticed",
             f"I was looking through {brand}'s Shopify store on mobile and spotted one quick win",
@@ -713,7 +713,7 @@ Shopify Development | Migration | Store Speed & SEO
 lwera.com | sujay@lwera.com"""
 
     elif is_migration:
-        subject = f"quick note on {brand}'s mobile checkout"
+        subject = f"your {brand} storefront"
         obs = build_obs(
             f"I checked {brand} on mobile and noticed",
             f"I checked {brand} on mobile and spotted one clear opportunity",
@@ -734,7 +734,7 @@ Shopify Development | Migration | Store Speed & SEO
 lwera.com | sujay@lwera.com"""
 
     elif is_tweaks:
-        subject = f"quick fix for {brand}'s mobile speed"
+        subject = f"small note on {brand}"
         obs = build_obs(
             f"I was looking at {brand} on mobile and noticed",
             f"I was looking at {brand} on mobile and spotted one quick fix",
@@ -759,7 +759,7 @@ lwera.com | sujay@lwera.com"""
         in_city = f" in {target_city}" if target_city else ""
 
         if "bucket a" in bucket_full.lower() or "no website" in bucket_full.lower():
-            subject = f"quick question regarding {brand}'s web presence"
+            subject = f"finding {brand} online"
             body_paras = f"""{greeting}
 
 I noticed {brand}{in_city} has a strong local presence, but no dedicated website yet, so high-intent Google searches for {niche_phrase} go straight to competitors.
@@ -769,7 +769,7 @@ Which area is your top priority right now: launching a fast quote-ready site, mo
 Reply with your main focus, and I will send a quick, honest audit tailored to {brand}."""
 
         elif "bucket b" in bucket_full.lower() and "bucket c" not in bucket_full.lower():
-            subject = f"quick thought on {brand}'s mobile setup"
+            subject = f"finding {brand} online"
             body_paras = f"""{greeting}
 
 I was looking at {brand}{in_city} on mobile and noticed an outdated setup holding back page speed, Google visibility, and incoming enquiries.
@@ -779,7 +779,7 @@ Which area matters most to you right now: a faster mobile site, more quote enqui
 Reply with your main focus (or any issue), and I will send over a quick, honest audit tailored to {brand}."""
 
         else:
-            subject = f"quick thought on {brand}'s mobile setup"
+            subject = f"finding {brand} online"
             body_paras = f"""{greeting}
 
 I was looking at {brand}{in_city} on mobile and noticed gaps holding back page speed, Google visibility, and visitor bookings.
