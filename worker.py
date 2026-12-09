@@ -485,22 +485,22 @@ NATIVE_COPY = {
             "subj": "heute auf {brand} geschaut",
             "obs_hook": "ich habe mir den Shopify-Shop von {brand} mobil angesehen und einen klaren Optimierungspunkt entdeckt: {hook}.",
             "obs_def": "ich habe mir den Online-Shop von {brand} mobil angesehen und gesehen, dass einige UX- und Ladezeit-Details im Produktbereich Conversion und Warenkorbwert bremsen.",
-            "pitch": "Hätten Sie Interesse an einem kurzen 2-Minuten-Loom-Audit zu den mobilen Abbruchpunkten oder einem kompakten CRO-Sprint für mehr Warenkorbwert?",
-            "cta": "Antworten Sie einfach kurz mit „Audit“, dann sende ich Ihnen das Video gerne zu."
+            "pitch": "Hätten Sie Interesse an einem detaillierten PDF-Audit zu CRO, Ladezeit, SEO und technischen Schwachstellen oder einem kompakten CRO-Sprint für mehr Warenkorbwert?",
+            "cta": "Antworten Sie einfach kurz mit „Audit“, dann sende ich Ihnen das PDF-Audit gerne zu."
         },
         "migration": {
             "subj": "Umzug von {brand} zu Shopify",
             "obs_hook": "ich habe mir die Website von {brand} mobil angeschaut und dabei folgendes bemerkt: {hook}.",
             "obs_def": "ich habe mir die Website von {brand} mobil angeschaut und gesehen, dass Ladezeit und Checkout auf dem aktuellen WordPress/Wix-System Kunden kosten.",
             "pitch": "Marken in Ihrem Bereich erzielen nach einem sauberen Wechsel zu Shopify deutlich schnellere Checkouts und höhere Bestellwerte. Wir übernehmen die komplette Migration ohne Ausfallzeit oder SEO-Verlust.",
-            "cta": "Soll ich Ihnen eine kurze 2-Minuten-Übersicht senden, wie so ein Wechsel für {brand} aussehen würde?"
+            "cta": "Soll ich Ihnen ein detailliertes PDF-Audit (CRO, Speed, SEO & Technik) senden, wie so ein Wechsel für {brand} aussehen würde?"
         },
         "tweaks": {
             "subj": "kleiner Hinweis zu {brand}",
             "obs_hook": "ich habe die mobile Ansicht von {brand} geprüft und einen schnellen Hebel gefunden: {hook}.",
             "obs_def": "ich habe die mobile Ansicht von {brand} geprüft und zwei Punkte zu Speed und Layout gesehen, die aktuell Anfragen kosten.",
             "pitch": "Falls Sie auf Ihrer bestehenden Plattform bleiben möchten, bieten wir ein schnelles Festpreis-Paket an, um Mobile Speed und Conversion in wenigen Tagen direkt zu verbessern.",
-            "cta": "Darf ich Ihnen dazu kurz eine 2-Minuten-Einschätzung für {brand} schicken?"
+            "cta": "Darf ich Ihnen dazu ein detailliertes PDF-Audit (CRO, Speed, SEO & Technik) für {brand} schicken?"
         }
     },
     "FR": {
@@ -509,22 +509,22 @@ NATIVE_COPY = {
             "subj": "visite sur {brand} aujourd'hui",
             "obs_hook": "j'ai consulté la boutique Shopify de {brand} sur mobile et j'ai remarqué un point clair à optimiser : {hook}.",
             "obs_def": "j'ai consulté la boutique en ligne de {brand} sur mobile et remarqué quelques freins UX et de vitesse qui limitent la conversion et le panier moyen.",
-            "pitch": "Seriez-vous ouvert à un audit vidéo Loom de 2 minutes montrant où les visiteurs mobiles décrochent, ou à un sprint CRO pour augmenter le panier moyen ?",
-            "cta": "Répondez simplement « audit » et je vous l'envoie sans engagement."
+            "pitch": "Seriez-vous ouvert à un audit PDF détaillé (CRO, vitesse, SEO et technique) de votre boutique, ou à un sprint CRO pour augmenter le panier moyen ?",
+            "cta": "Répondez simplement « audit » et je vous envoie l'audit PDF sans engagement."
         },
         "migration": {
             "subj": "passer la boutique {brand} sur Shopify",
             "obs_hook": "j'ai testé le site de {brand} sur mobile et constaté ce point : {hook}.",
             "obs_def": "j'ai testé le site de {brand} sur mobile et remarqué des frictions de vitesse et de paiement sur votre base WordPress/Wix actuelle.",
             "pitch": "Les marques de votre secteur obtiennent un tunnel d'achat plus fluide et un panier moyen plus élevé en passant sur Shopify. Nous gérons la migration complète sans coupure ni perte SEO.",
-            "cta": "Souhaitez-vous que je vous envoie un aperçu rapide de 2 minutes pour {brand} ?"
+            "cta": "Souhaitez-vous que je vous envoie un audit PDF détaillé (CRO, vitesse, SEO et technique) de cette transition pour {brand} ?"
         },
         "tweaks": {
             "subj": "petite note pour {brand}",
             "obs_hook": "j'ai parcouru le site mobile de {brand} et repéré un point rapide à corriger : {hook}.",
             "obs_def": "j'ai parcouru le site mobile de {brand} et noté quelques points de vitesse et d'ergonomie qui freinent vos demandes clients.",
             "pitch": "Si vous souhaitez rester sur votre plateforme actuelle, nous proposons un forfait d'optimisation rapide à prix fixe pour corriger ces points en quelques jours sans refonte complète.",
-            "cta": "Puis-je vous envoyer un résumé en 2 minutes pour {brand} ?"
+            "cta": "Puis-je vous envoyer un audit PDF détaillé (CRO, vitesse, SEO et technique) pour {brand} ?"
         }
     },
     "IT": {
@@ -533,22 +533,22 @@ NATIVE_COPY = {
             "subj": "vista su {brand} oggi",
             "obs_hook": "ho visitato lo store Shopify di {brand} da mobile e ho notato un chiaro margine di miglioramento: {hook}.",
             "obs_def": "ho visitato lo store di {brand} da mobile e ho visto alcuni dettagli di UX e velocità che frenano conversioni e valore medio dell'ordine.",
-            "pitch": "Le farebbe piacere ricevere un breve audit video Loom di 2 minuti sui punti di attrito mobile o valutare un mini-sprint CRO per aumentare le vendite?",
-            "cta": "Mi risponda semplicemente con «audit» e glielo invio volentieri."
+            "pitch": "Le farebbe piacere ricevere un audit PDF dettagliato su CRO, velocità, SEO e aspetti tecnici del suo store, o valutare un mini-sprint CRO per aumentare le vendite?",
+            "cta": "Mi risponda semplicemente con «audit» e le invio l'audit PDF volentieri."
         },
         "migration": {
             "subj": "passare lo store {brand} a Shopify",
             "obs_hook": "ho controllato il sito mobile di {brand} e ho notato questo aspetto: {hook}.",
             "obs_def": "ho controllato il sito mobile di {brand} e ho notato rallentamenti e attriti nel checkout sull'attuale piattaforma WordPress/Wix.",
             "pitch": "I brand del vostro settore ottengono checkout molto più rapidi e scontrini medi più alti passando a Shopify. Gestiamo l'intera migrazione a zero downtime e senza perdere posizionamento SEO.",
-            "cta": "Posso inviarle una breve panoramica di 2 minuti su come funzionerebbe per {brand}?"
+            "cta": "Posso inviarle un audit PDF dettagliato (CRO, velocità, SEO e tecnica) su come funzionerebbe la transizione per {brand}?"
         },
         "tweaks": {
             "subj": "piccola nota per {brand}",
             "obs_hook": "ho visto la versione mobile di {brand} e ho trovato un intervento veloce utile: {hook}.",
             "obs_def": "ho visto la versione mobile di {brand} e ho notato un paio di aspetti di velocità e layout che riducono i contatti.",
             "pitch": "Se preferite restare sulla vostra piattaforma attuale, offriamo un pacchetto rapido a prezzo fisso per sistemare velocità e conversione in pochi giorni senza rifare tutto il sito.",
-            "cta": "Le va se le mando i dettagli in 2 minuti per {brand}?"
+            "cta": "Le va se le mando un audit PDF dettagliato (CRO, velocità, SEO e tecnica) per {brand}?"
         }
     },
     "ES": {
@@ -557,22 +557,22 @@ NATIVE_COPY = {
             "subj": "visitando {brand} hoy",
             "obs_hook": "revisé la tienda Shopify de {brand} en móvil y noté un punto claro de mejora: {hook}.",
             "obs_def": "revisé la tienda online de {brand} en móvil y vi detalles de velocidad y experiencia de usuario que frenan la conversión y el ticket medio.",
-            "pitch": "¿Te interesaría ver un breve Loom de 2 minutos mostrando dónde se pierden visitas móviles o un sprint inicial de CRO para subir el valor del carrito?",
-            "cta": "Solo responde «auditoría» y te lo envío enseguida."
+            "pitch": "¿Te interesaría recibir una auditoría PDF detallada de CRO, velocidad, SEO y aspectos técnicos de tu tienda, o un sprint inicial de CRO para subir el valor del carrito?",
+            "cta": "Solo responde «auditoría» y te envío el PDF enseguida."
         },
         "migration": {
             "subj": "pasar la tienda {brand} a Shopify",
             "obs_hook": "probé la web móvil de {brand} y noté esto en su configuración actual: {hook}.",
             "obs_def": "probé la web móvil de {brand} y noté fricción en la velocidad de carga y el checkout sobre WordPress/Wix.",
             "pitch": "Las marcas de su sector logran un pago mucho más ágil y mayor ticket promedio al migrar a Shopify. Nos encargamos de toda la migración sin caídas ni pérdida de SEO.",
-            "cta": "¿Te gustaría que te envíe un resumen de 2 minutos de cómo se vería esa transición para {brand}?"
+            "cta": "¿Te gustaría que te envíe una auditoría PDF detallada (CRO, velocidad, SEO y técnica) de cómo se vería esa transición para {brand}?"
         },
         "tweaks": {
             "subj": "pequeña nota para {brand}",
             "obs_hook": "vi el sitio móvil de {brand} y detecté una mejora rápida clave: {hook}.",
             "obs_def": "vi el sitio móvil de {brand} y noté algunos ajustes de velocidad y diseño que están costando consultas.",
             "pitch": "Si prefieren mantener su plataforma actual, ofrecemos un paquete rápido a precio cerrado para optimizar velocidad móvil y conversión en pocos días sin rehacer la web.",
-            "cta": "¿Te envío el desglose breve de 2 minutos para {brand}?"
+            "cta": "¿Te envío la auditoría PDF detallada (CRO, velocidad, SEO y técnica) para {brand}?"
         }
     },
     "PT": {
@@ -581,22 +581,22 @@ NATIVE_COPY = {
             "subj": "navegando na {brand} hoje",
             "obs_hook": "analisei a loja Shopify da {brand} no celular e notei um ponto direto de melhoria: {hook}.",
             "obs_def": "analisei a loja online da {brand} no celular e vi alguns pontos de velocidade e UX que seguram a conversão e o ticket médio.",
-            "pitch": "Teria abertura para receber um vídeo Loom rápido de 2 minutos mostrando onde os visitantes mobile saem ou um sprint inicial de CRO para aumentar o valor do carrinho?",
-            "cta": "Basta responder com «auditoria» que eu envio por aqui."
+            "pitch": "Teria abertura para receber uma auditoria em PDF detalhada de CRO, velocidade, SEO e parte técnica da loja, ou um sprint inicial de CRO para aumentar o valor do carrinho?",
+            "cta": "Basta responder com «auditoria» que eu envio o PDF por aqui."
         },
         "migration": {
             "subj": "migrar a loja da {brand} para a Shopify",
             "obs_hook": "testei o site da {brand} no celular e notei este ponto na base atual: {hook}.",
             "obs_def": "testei o site da {brand} no celular e percebi lentidão e atrito no checkout na estrutura atual em WordPress/Wix.",
             "pitch": "Marcas do seu segmento ganham checkout mais rápido e ticket médio maior ao migrar para Shopify. Fazemos toda a migração sem tirar o site do ar e preservando o SEO.",
-            "cta": "Posso enviar um resumo de 2 minutos de como ficaria essa transição para a {brand}?"
+            "cta": "Posso enviar uma auditoria em PDF detalhada (CRO, velocidade, SEO e técnica) de como ficaria essa transição para a {brand}?"
         },
         "tweaks": {
             "subj": "pequena nota para a {brand}",
             "obs_hook": "olhei a versão mobile da {brand} e vi uma correção rápida importante: {hook}.",
             "obs_def": "olhei a versão mobile da {brand} e identifiquei ajustes de velocidade e layout que reduzem os pedidos de orçamento.",
             "pitch": "Se preferirem continuar na plataforma atual, temos um pacote rápido com preço fixo para resolver velocidade mobile e conversão em poucos dias sem refazer tudo.",
-            "cta": "Posso te enviar os detalhes em 2 minutos para a {brand}?"
+            "cta": "Posso te enviar uma auditoria em PDF detalhada (CRO, velocidade, SEO e técnica) para a {brand}?"
         }
     },
     "UA": {
@@ -605,22 +605,22 @@ NATIVE_COPY = {
             "subj": "сьогодні на сайті {brand}",
             "obs_hook": "переглянув мобільну версію Shopify-магазину {brand} і помітив конкретну точку росту: {hook}.",
             "obs_def": "переглянув мобільну версію онлайн-магазину {brand} і помітив кілька деталей зі швидкістю та UX, які стримують конверсію та середній чек.",
-            "pitch": "Чи було б вам корисно отримати короткий 2-хвилинний Loom-аудит, де саме губляться мобільні покупці, або обговорити короткий CRO-спринт для росту замовлень?",
-            "cta": "Просто відповідайте «аудит», і я надішлю огляд."
+            "pitch": "Чи було б вам корисно отримати детальний PDF-аудит (CRO, швидкість, SEO та технічний стан магазину) або обговорити короткий CRO-спринт для росту замовлень?",
+            "cta": "Просто відповідайте «аудит», і я надішлю вам PDF-аудит."
         },
         "migration": {
             "subj": "перенесення магазину {brand} на Shopify",
             "obs_hook": "перевірив сайт {brand} на смартфоні та звернув увагу на таку деталь: {hook}.",
             "obs_def": "перевірив сайт {brand} на смартфоні та помітив затримки швидкості й оформлення замовлення на поточній базі WordPress/Wix.",
             "pitch": "Бренди у вашій ніші отримують швидший чекаут і вищий середній чек після переходу на Shopify. Ми беремо на себе повну міграцію без простоїв і втрати SEO.",
-            "cta": "Надіслати вам короткий 2-хвилинний план переходу саме для {brand}?"
+            "cta": "Надіслати вам детальний PDF-аудит (CRO, швидкість, SEO та техніка) з планом переходу саме для {brand}?"
         },
         "tweaks": {
             "subj": "невелика нотатка для {brand}",
             "obs_hook": "переглянув мобільну версію {brand} і побачив швидку можливість покращення: {hook}.",
             "obs_def": "переглянув мобільну версію {brand} і помітив кілька технічних моментів зі швидкістю та версткою, через які втрачаються заявки.",
             "pitch": "Якщо хочете залишитися на поточній платформі, маємо швидкий фіксований пакет покращень, щоб прискорити сайт і підвищити конверсію за кілька днів без повної переробки.",
-            "cta": "Надіслати короткий 2-хвилинний розбір для {brand}?"
+            "cta": "Надіслати детальний PDF-аудит (CRO, швидкість, SEO та техніка) для {brand}?"
         }
     }
 }
@@ -702,9 +702,9 @@ lwera.com | sujay@lwera.com"""
 
 {obs}
 
-Would you be open to a quick 2-minute Loom audit showing where mobile visitors are dropping off, or a starter CRO sprint to lift cart and bundle value?
+Would you be open to a detailed PDF audit covering your store's CRO, Speed, SEO, and technical bottlenecks, or a starter CRO sprint to lift cart and bundle value?
 
-Just reply with "audit" or your main focus, and I will send it over."""
+Just reply with "audit" or your main focus, and I will send the PDF audit over."""
 
         signature = """Warm regards,
 Sujay S.
@@ -725,7 +725,7 @@ lwera.com | sujay@lwera.com"""
 
 Brands in your space usually unlock faster checkout and higher average order value once they move to a clean Shopify build, and we handle the full migration with zero downtime or SEO loss.
 
-Would it help if I sent a quick 2-minute breakdown of what that transition would look like for {brand}?"""
+Would it help if I sent a detailed CRO, Speed, SEO, and technical PDF audit showing what that transition would look like for {brand}?"""
 
         signature = """Warm regards,
 Sujay S.
@@ -746,7 +746,7 @@ lwera.com | sujay@lwera.com"""
 
 If you prefer staying on your current platform, we offer a fast fixed-price tweak package to clean up mobile speed, layout friction, and conversion flow in a few days without rebuilding from scratch.
 
-Want me to send over the 2-minute breakdown for {brand}?"""
+Want me to send over a detailed CRO, Speed, SEO, and technical PDF audit for {brand}?"""
 
         signature = """Warm regards,
 Sujay S.
@@ -766,7 +766,7 @@ I noticed {brand}{in_city} has a strong local presence, but no dedicated website
 
 Which area is your top priority right now: launching a fast quote-ready site, more direct calls, or stronger local Google visibility?
 
-Reply with your main focus, and I will send a quick, honest audit tailored to {brand}."""
+Reply with your main focus, and I will send a detailed CRO, Speed, SEO, and technical PDF audit tailored to {brand}."""
 
         elif "bucket b" in bucket_full.lower() and "bucket c" not in bucket_full.lower():
             subject = f"finding {brand} online"
@@ -776,7 +776,7 @@ I was looking at {brand}{in_city} on mobile and noticed an outdated setup holdin
 
 Which area matters most to you right now: a faster mobile site, more quote enquiries, or stronger Google visibility?
 
-Reply with your main focus (or any issue), and I will send over a quick, honest audit tailored to {brand}."""
+Reply with your main focus (or any issue), and I will send over a detailed CRO, Speed, SEO, and technical PDF audit tailored to {brand}."""
 
         else:
             subject = f"finding {brand} online"
@@ -786,7 +786,7 @@ I was looking at {brand}{in_city} on mobile and noticed gaps holding back page s
 
 Which area matters most right now: a faster mobile site, more bookings and leads, or stronger Google visibility?
 
-Reply with your main focus (or any issue), and I will send over a quick, honest audit tailored to {brand}."""
+Reply with your main focus (or any issue), and I will send over a detailed CRO, Speed, SEO, and technical PDF audit tailored to {brand}."""
 
         signature = """Warm regards,
 Sujay S.
