@@ -379,49 +379,93 @@ def clean_niche(category_raw, city=""):
     else:
         return f"{prefix}{clean.lower()} businesses"
 
+def extract_contact_name(contact_raw):
+    """Extract clean contact name from either '🟢 Ready — Name (Role)' or pipe-separated 'Name (Role) | Phone | Email'."""
+    name_m = re.search(r'🟢 Ready\s*[—–-]\s*([^(<\n\r|]+)', contact_raw)
+    if name_m:
+        cand = name_m.group(1).strip()
+        if cand and "@" not in cand:
+            return cand
+    first_line = contact_raw.splitlines()[0].strip() if contact_raw else ""
+    if first_line:
+        first_line = re.sub(r'^(?:name|contact)\s*:\s*', '', first_line, flags=re.IGNORECASE).strip()
+        cand = re.split(r'\s*(?:\||\(|\<)', first_line)[0].strip()
+        if cand and "@" not in cand and not re.match(r'^[\+\d\s\-/\(\)]+$', cand) and cand.lower() not in ("n/a", "na", "none"):
+            return cand
+    return ""
+
+def normalize_details(details_raw):
+    """Normalize pipe-delimited lead details ('Brand: X | Location: Y') onto separate lines."""
+    if not details_raw:
+        return ""
+    return re.sub(
+        r'\s*\|\s*(?=(?:Brand|Location|Niche|Category|Bucket|Offer|Intent Score|Score|Hook|Source)\s*:)',
+        '\n',
+        details_raw,
+        flags=re.IGNORECASE,
+    )
+
 def parse_greeting(contact_raw, brand):
-    name_m = re.search(r'🟢 Ready\s*[—–-]\s*([^(<\n\r]+)', contact_raw)
-    raw_name = name_m.group(1).strip() if name_m else ""
+    raw_name = extract_contact_name(contact_raw)
+    if not raw_name:
+        return f"Hi {brand} team,"
     
     dr_m = re.search(r'(dr\.?\s+[a-zA-Z]+(?:\s+[a-zA-Z]+)?)', raw_name, re.IGNORECASE)
     if dr_m:
         parts = dr_m.group(1).split()
-        return f"Hi Dr. {parts[-1].capitalize()},"
+        if parts:
+            return f"Hi Dr. {parts[-1].capitalize()},"
     
     if "& team" in raw_name.lower():
         first = raw_name.split('&')[0].strip().capitalize()
-        return f"Hi {first} & team,"
+        if first:
+            return f"Hi {first} & team,"
     
+    tokens = raw_name.split()
+    if not tokens:
+        return f"Hi {brand} team,"
+
     is_team_like = any(k in raw_name.lower() for k in ["team", "practice", "staff", "operations", "owner", "clinic", "management", "consultants", "leadership"])
     if is_team_like or (brand and (raw_name.lower() in brand.lower() or brand.lower() in raw_name.lower())):
-        first_token = raw_name.split()[0].replace(',', '').strip()
+        first_token = tokens[0].replace(',', '').strip()
         if (brand and (first_token.lower() in brand.lower() or brand.lower().startswith(first_token.lower()))) or \
            first_token.lower() in ["technical", "dental", "pitt", "view", "asap", "team", "practice", "the", "glow", "creation", "optimum", "vibe", "serovia", "heritage", "eagle"]:
             return f"Hi {brand} team,"
+        if len(first_token.rstrip('.')) <= 1:
+            return f"Hi {brand} team,"
         return f"Hi {first_token.capitalize()},"
     
-    if raw_name:
-        first = raw_name.split()[0].strip().capitalize()
-        if brand and first.lower() in brand.lower().split():
-            return f"Hi {brand} team,"
-        return f"Hi {first},"
+    first = tokens[0].replace(',', '').strip()
+    if len(first.rstrip('.')) <= 1:
+        return f"Hi {brand} team,"
+    first = first.capitalize()
+    if brand and first.lower() in brand.lower().split():
+        return f"Hi {brand} team,"
+    return f"Hi {first},"
     
     return f"Hi {brand} team,"
 
 def parse_record(lead_row):
     website = lead_row.get("website", "").strip()
     contact_raw = lead_row.get("contact", "").strip()
-    details_raw = lead_row.get("details", "").strip()
+    details_raw = normalize_details(lead_row.get("details", "").strip())
     row_index = lead_row.get("rowIndex")
 
     email_m = re.search(r'Email:\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', contact_raw, re.IGNORECASE)
+    if not email_m:
+        email_m = re.search(r'([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', contact_raw)
     email_addr = email_m.group(1).strip().lower() if email_m else ""
 
-    phone_m = re.search(r'Phone:\s*([^\n\r]+)', contact_raw, re.IGNORECASE)
-    phone_num = phone_m.group(1).strip() if phone_m else ""
+    phone_m = re.search(r'Phone:\s*([^\n\r|]+)', contact_raw, re.IGNORECASE)
+    if phone_m:
+        phone_num = phone_m.group(1).strip()
+    elif "|" in contact_raw:
+        parts = [p.strip() for p in contact_raw.split("|")]
+        phone_num = parts[1] if len(parts) >= 3 else ""
+    else:
+        phone_num = ""
 
-    name_m = re.search(r'🟢 Ready\s*[—–-]\s*([^(<\n\r]+)', contact_raw)
-    raw_name = name_m.group(1).strip() if name_m else ""
+    raw_name = extract_contact_name(contact_raw)
 
     brand_m = re.search(r'Brand:\s*([^\n\r]+)', details_raw, re.IGNORECASE)
     brand = brand_m.group(1).strip() if brand_m else ""
@@ -458,7 +502,7 @@ def parse_record(lead_row):
 
 def clean_copy_text(txt):
     """Ensure plain natural English without links or double hyphens."""
-    txt = txt.replace("--", ",").replace("—", ",")
+    txt = re.sub(r'\s*(?:--|—)\s*', ', ', txt)
     txt = re.sub(r'https?://\S+', '', txt).strip()
     return txt
 
@@ -892,18 +936,24 @@ def execute_shard_cycle(shard_key, limit=30, enforce_daily_lock=False):
     records_processed = []
 
     for i, raw_item in enumerate(pending_items):
-        item = parse_record(raw_item)
-        r_idx = item["rowIndex"]
-        email_addr = item["email"]
-        brand = item["brand"]
+        try:
+            item = parse_record(raw_item)
+            r_idx = item["rowIndex"]
+            email_addr = item["email"]
+            brand = item["brand"]
 
-        if not email_addr or "@" not in email_addr:
-            print(f"[VALIDATION] Row {r_idx} [{brand}]: Missing target identifier. Skipping.", flush=True)
-            push_record_status(ENDPOINT_URI, shard_key, r_idx, "❌ Missing Email")
+            if not email_addr or "@" not in email_addr:
+                print(f"[VALIDATION] Row {r_idx} [{brand}]: Missing target identifier. Skipping.", flush=True)
+                push_record_status(ENDPOINT_URI, shard_key, r_idx, "❌ Missing Email")
+                skipped_total += 1
+                continue
+
+            subj, body = format_message(item, shard_key)
+        except Exception as parse_err:
+            r_idx = raw_item.get("rowIndex", "?")
+            print(f"[PARSE ERROR] Row {r_idx}: {parse_err}. Skipping cleanly.", flush=True)
             skipped_total += 1
             continue
-
-        subj, body = format_message(item, shard_key)
         print(f"[PROCESS] Row {r_idx} | Destination: {email_addr} | Subj: {subj} ({len(body.split())}w)", flush=True)
 
         try:
